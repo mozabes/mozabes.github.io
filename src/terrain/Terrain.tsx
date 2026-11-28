@@ -27,13 +27,17 @@ export function Terrain({ fadeIn = 1.2, className }: TerrainProps) {
     let cleanup = () => {};
 
     (async () => {
-      const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
-      const device = await adapter?.requestDevice();
-      const context = canvas.getContext('webgpu');
-      if (!device || !context || disposed) {
+      const fail = (why: string) => {
+        console.warn(`Terrain: WebGPU unavailable (${why}); showing the static fallback.`);
         if (!disposed) setSupported(false);
-        return;
-      }
+      };
+      if (!navigator.gpu) return fail('navigator.gpu is missing — not supported or disabled by a flag');
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      if (!adapter) return fail('no adapter — GPU blocklisted or WebGPU disabled');
+      const device = await adapter.requestDevice();
+      const context = canvas.getContext('webgpu');
+      if (!context) return fail('no webgpu canvas context');
+      if (disposed) return;
 
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device, format, alphaMode: 'opaque' });
@@ -132,7 +136,10 @@ export function Terrain({ fadeIn = 1.2, className }: TerrainProps) {
       };
       // Unmounted while the device was being created: tear down now.
       if (disposed) cleanup();
-    })().catch(() => !disposed && setSupported(false));
+    })().catch((e) => {
+      console.warn('Terrain: WebGPU setup failed; showing the static fallback.', e);
+      if (!disposed) setSupported(false);
+    });
 
     return () => {
       disposed = true;

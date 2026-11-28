@@ -8,10 +8,11 @@ interface IntroProps {
 
 /** Timing, in ms. Tuned by eye; tweak freely. */
 const T = {
-  wordIn: 700,
-  stagger: [0, 550, 900, 1450], // Hi! · I'm · Mike · O'Brien
-  hold: 800,
-  zoom: 1500,
+  wordIn: 420,
+  // Hi! · (beat) · I'm · Mike · O · 'Brien — a beat after "Hi!", then quick little steps.
+  stagger: [0, 650, 800, 950, 1100],
+  hold: 550,
+  zoom: 1300,
 };
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -61,7 +62,7 @@ export function Intro({ onDone }: IntroProps) {
       if (!g || cancelled) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const size = Math.min(w * 0.15, h * 0.2);
+      const size = Math.min(w * 0.09, h * 0.13);
       const texts = Array.from(g.querySelectorAll('text'));
       texts.forEach((t) => t.setAttribute('font-size', String(size)));
       const [hi, im, mike, o, brien] = texts.map((t) => t.getBBox().width);
@@ -193,13 +194,11 @@ export function Intro({ onDone }: IntroProps) {
             <text ref={set(2)} className="intro-word" x={layout.mikeX} y={layout.lines[1]}>
               Mike
             </text>
-            <g ref={set(3)} className="intro-word">
-              {/* A hairline of the palette around the O's window. */}
-              <ellipse className="intro-o-ring" cx={layout.oCx} cy={layout.oCy} rx={layout.oRx} ry={layout.oRy} />
-              <text x={layout.brienX} y={layout.lines[2]}>
-                ’Brien
-              </text>
-            </g>
+            {/* A hairline of the palette around the O's window; the window itself is in the mask. */}
+            <ellipse ref={set(3)} className="intro-word intro-o-ring" cx={layout.oCx} cy={layout.oCy} rx={layout.oRx} ry={layout.oRy} />
+            <text ref={set(4)} className="intro-word" x={layout.brienX} y={layout.lines[2]}>
+              ’Brien
+            </text>
           </g>
         </>
       )}
