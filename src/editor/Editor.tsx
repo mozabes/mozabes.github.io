@@ -20,26 +20,27 @@ import './Editor.css';
 
 type Tool = 'orbit' | 'raise' | 'lower' | 'smooth';
 
-const DRAFT_KEY = 'terrain-editor-draft';
+// Versioned: bump when the Shape model changes so old drafts don't override new defaults.
+const DRAFT_KEY = 'terrain-editor-draft-v2';
 
 const SHAPE_FIELDS: { key: keyof Shape; label: string; min: number; max: number; step: number }[] = [
   { key: 'hillX', label: 'Hill x (left/right)', min: -40, max: 60, step: 0.5 },
   { key: 'hillZ', label: 'Hill z (near/far)', min: 0, max: 55, step: 0.5 },
-  { key: 'hillAmp', label: 'Hill height', min: -6, max: 14, step: 0.1 },
-  { key: 'hillRx', label: 'Hill width', min: 1, max: 30, step: 0.1 },
-  { key: 'hillRz', label: 'Hill depth', min: 1, max: 30, step: 0.1 },
-  { key: 'summitAmp', label: 'Rounded top', min: 0, max: 6, step: 0.05 },
-  { key: 'climb', label: 'Tilt left/right (climb to the right)', min: -0.6, max: 0.6, step: 0.005 },
-  { key: 'tiltZ', label: 'Tilt near/far (rise away)', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'hillAmp', label: 'Hill height', min: 0, max: 20, step: 0.1 },
+  { key: 'hillRx', label: 'Hill width', min: 2, max: 40, step: 0.1 },
+  { key: 'hillRz', label: 'Hill depth', min: 2, max: 40, step: 0.1 },
+  { key: 'hillRound', label: 'Hill top: gentle tails ↔ rounded dome', min: 0, max: 1, step: 0.01 },
+  { key: 'folds', label: 'Blanket folds', min: 0, max: 4, step: 0.05 },
+  { key: 'foldCount', label: 'Number of folds', min: 1, max: 12, step: 1 },
+  { key: 'roll', label: 'Rolling undulations', min: 0, max: 3, step: 0.05 },
+  { key: 'dome', label: 'Land curves away (dome)', min: 0, max: 0.03, step: 0.0005 },
+  { key: 'climb', label: 'Tilt left/right', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'tiltZ', label: 'Tilt near/far', min: -0.6, max: 0.6, step: 0.005 },
   { key: 'bendX', label: 'Bend left–right (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
   { key: 'bendXCenter', label: 'Bend left–right centre', min: -40, max: 60, step: 0.5 },
   { key: 'bendZ', label: 'Bend near–far (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
   { key: 'bendZCenter', label: 'Bend near–far centre', min: 0, max: 55, step: 0.5 },
-  { key: 'edgeBase', label: 'Far edge distance', min: 5, max: 60, step: 0.5 },
-  { key: 'edgeSlope', label: 'Far edge diagonal', min: -1, max: 1.5, step: 0.01 },
-  { key: 'edgeFall', label: 'Far edge drop-off', min: 0, max: 0.6, step: 0.005 },
-  { key: 'roll', label: 'Rolling waves', min: 0, max: 3, step: 0.05 },
-  { key: 'band', label: 'Line spacing', min: 0.06, max: 0.8, step: 0.01 },
+  { key: 'band', label: 'Line spacing', min: 0.06, max: 1, step: 0.01 },
 ];
 
 // ---------- camera orbit maths ----------
@@ -404,7 +405,7 @@ function EditorInner() {
               max={f.max}
               step={f.step}
               value={shape[f.key]}
-              format={(v) => String(round(v, 3))}
+              format={(v) => String(round(v, 4))}
               onChange={(e) => setShape((s) => ({ ...s, [f.key]: Number(e.target.value) }))}
             />
           ))}

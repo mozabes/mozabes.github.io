@@ -22,24 +22,24 @@ export interface Shape {
   hillAmp: number;
   hillRx: number;
   hillRz: number;
-  /** Extra rounded top on the hill, at half the radius. */
-  summitAmp: number;
-  /** How steeply the land climbs to the right (height per unit x). */
+  /** 0 = long gentle tails, 1 = rounded dome with a quicker falloff. */
+  hillRound: number;
+  /** Soft folds draping down the hill's flanks, like a blanket over a knee. */
+  folds: number;
+  /** How many folds go around the hill (whole number). */
+  foldCount: number;
+  /** Small rolling undulations everywhere. */
+  roll: number;
+  /** The whole landscape curves away from the hill, so distance sinks out of view. */
+  dome: number;
+  /** Tilt left/right (height per unit x) and near/far (per unit z). */
   climb: number;
-  /** How steeply it rises away from the camera (height per unit z). */
   tiltZ: number;
   /** Curve of the whole plane across x / along z: + bowl, − dome (height at 10 units from centre). */
   bendX: number;
   bendXCenter: number;
   bendZ: number;
   bendZCenter: number;
-  /** Where the far edge drops away: z = edgeBase + edgeSlope * x. */
-  edgeBase: number;
-  edgeSlope: number;
-  /** How quickly it falls away past that edge. */
-  edgeFall: number;
-  /** Strength of the rolling waves. */
-  roll: number;
   /** Height between contour lines (smaller = denser). */
   band: number;
 }
@@ -61,35 +61,42 @@ export const HEIGHTMAP_SIZE = 256;
 
 export const DEFAULT_DOC: TerrainDoc = {
   version: 1,
-  camera: { eye: [0, 26, -8], target: [6, 3, 22], focal: 1.9 },
+  camera: { eye: [-6, 15, -8], target: [6, 2, 24], focal: 1.9 },
   shape: {
-    hillX: 15,
-    hillZ: 24,
-    hillAmp: 3.6,
-    hillRx: 8.4,
-    hillRz: 7.4,
-    summitAmp: 0.9,
-    climb: 0.13,
+    hillX: 18,
+    hillZ: 26,
+    hillAmp: 8,
+    hillRx: 17,
+    hillRz: 14,
+    hillRound: 0.6,
+    folds: 0.75,
+    foldCount: 4,
+    roll: 0.6,
+    dome: 0.006,
+    climb: 0,
     tiltZ: 0,
     bendX: 0,
     bendXCenter: 10,
     bendZ: 0,
     bendZCenter: 20,
-    edgeBase: 29,
-    edgeSlope: 0.3,
-    edgeFall: 0.12,
-    roll: 1,
-    band: 0.2,
+    band: 0.34,
   },
 };
 
-/** Analytic terrain (no sculpting), matching terrain() in terrain.wgsl. */
+/** Analytic terrain (no sculpting), matching shapeHeight() in terrain.wgsl. */
 export function shapeHeight(s: Shape, x: number, z: number, t = 0): number {
-  const g = (dx: number, dz: number, rx: number, rz: number) => Math.exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
-  const hill = s.hillAmp * g(x - s.hillX, z - s.hillZ, s.hillRx, s.hillRz);
-  const summit = s.summitAmp * g(x - (s.hillX - 1), z - (s.hillZ - 1), s.hillRx * 0.5, s.hillRz * 0.5);
-  const edge = s.edgeBase + s.edgeSlope * x;
-  const past = Math.max(0, z - edge);
+  const dx = x - s.hillX;
+  const dz = z - s.hillZ;
+  const q = (dx / s.hillRx) ** 2 + (dz / s.hillRz) ** 2;
+  const hill = s.hillAmp * (s.hillRound * Math.exp(-q) + (1 - s.hillRound) / (1 + q));
+  const r = Math.hypot(dx, dz);
+  const theta = Math.atan2(dz, dx);
+  const ring = s.hillRx;
+  const folds =
+    s.folds *
+    Math.sin(theta * Math.round(s.foldCount) + r * 0.12 + 0.6) *
+    Math.exp(-((r - ring) ** 2) / (ring * ring * 0.55)) *
+    Math.min(1, Math.max(0, (r - ring * 0.35) / (ring * 0.5)));
   const roll =
     s.roll *
     (0.7 * Math.sin(0.19 * x + 0.11 * z + 0.3 * t) +
@@ -99,7 +106,7 @@ export function shapeHeight(s: Shape, x: number, z: number, t = 0): number {
   const bx = (x - s.bendXCenter) / 10;
   const bz = (z - s.bendZCenter) / 10;
   const plane = s.climb * x + s.tiltZ * z + s.bendX * bx * bx + s.bendZ * bz * bz;
-  return hill + summit + plane + roll - s.edgeFall * past * past;
+  return hill + folds + roll + plane - s.dome * (dx * dx + dz * dz);
 }
 
 /** World (x, z) → fractional height-map texel coordinates. */

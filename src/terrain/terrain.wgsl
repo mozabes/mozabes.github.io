@@ -1,6 +1,5 @@
-// Rolling land seen from high above, drawn as glowing topographic contour lines on black: it climbs
-// to the right with a modest hill (ringed by closed contours) toward the right, and its far edge
-// makes a strong diagonal skyline from low-left to high-right. Colour runs along each line.
+// A big rounded hill with softer undulations (a knee under a blanket), seen from above and in front,
+// drawn as glowing topographic contour lines on black. Colour runs along each line.
 //
 // Shape parameters and the sculpted height map come from public/terrain.json (made in /editor).
 // Mesh/height-map constants (X_MIN…, GRID_X…, HEIGHTMAP_SIZE) are prepended from shape.ts.
@@ -19,9 +18,9 @@ struct Uniforms {
   pointer: vec4f,
   /// hillX, hillZ, hillAmp, hillRx
   shapeA: vec4f,
-  /// hillRz, summitAmp, climb, edgeBase
+  /// hillRz, hillRound, folds, foldCount
   shapeB: vec4f,
-  /// edgeSlope, edgeFall, roll, band
+  /// roll, dome, climb, band
   shapeC: vec4f,
   /// tiltZ, bendX, bendXCenter, bendZ
   shapeD: vec4f,
@@ -41,22 +40,30 @@ fn gauss(dx: f32, dz: f32, rx: f32, rz: f32) -> f32 {
   return exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
 }
 
-/// The analytic land. Mirrors shapeHeight() in shape.ts.
+/// The analytic land. Mirrors shapeHeight() in shape.ts: a knee under a blanket — one big rounded
+/// hill, soft folds down its flanks, small rolling undulations, and the whole landscape curving
+/// gently away from the hill so the distance sinks out of view.
 fn shapeHeight(x: f32, z: f32) -> f32 {
   let t = u.frame.z;
-  let hill = u.shapeA.z * gauss(x - u.shapeA.x, z - u.shapeA.y, u.shapeA.w, u.shapeB.x);
-  let summit = u.shapeB.y * gauss(x - (u.shapeA.x - 1.0), z - (u.shapeA.y - 1.0), u.shapeA.w * 0.5, u.shapeB.x * 0.5);
-  let edge = u.shapeB.w + u.shapeC.x * x;
-  let past = max(0.0, z - edge);
+  let dx = x - u.shapeA.x;
+  let dz = z - u.shapeA.y;
+  let q = (dx / u.shapeA.w) * (dx / u.shapeA.w) + (dz / u.shapeB.x) * (dz / u.shapeB.x);
+  let hill = u.shapeA.z * (u.shapeB.y * exp(-q) + (1.0 - u.shapeB.y) / (1.0 + q));
+  let r = sqrt(dx * dx + dz * dz);
+  let theta = atan2(dz, dx);
+  let ring = u.shapeA.w;
+  let folds = u.shapeB.z * sin(theta * round(u.shapeB.w) + r * 0.12 + 0.6)
+            * exp(-((r - ring) * (r - ring)) / (ring * ring * 0.55))
+            * clamp((r - ring * 0.35) / (ring * 0.5), 0.0, 1.0);
   // Smooth layered waves (no grid-based noise: its creases show up as stray lines in contours).
-  let roll = u.shapeC.z * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
+  let roll = u.shapeC.x * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
            + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
            + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
            + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
   let bx = (x - u.shapeD.z) / 10.0;
   let bz = (z - u.shapeE.x) / 10.0;
-  let plane = u.shapeB.z * x + u.shapeD.x * z + u.shapeD.y * bx * bx + u.shapeD.w * bz * bz;
-  return hill + summit + plane + roll - u.shapeC.y * past * past;
+  let plane = u.shapeC.z * x + u.shapeD.x * z + u.shapeD.y * bx * bx + u.shapeD.w * bz * bz;
+  return hill + folds + roll + plane - u.shapeC.y * (dx * dx + dz * dz);
 }
 
 fn hmLoad(i: i32, j: i32) -> f32 {

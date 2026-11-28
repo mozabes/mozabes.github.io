@@ -197,8 +197,8 @@ export class TerrainRenderer {
     u.set([canvas.width, canvas.height, this.time, Math.min(1, elapsed / this.fadeIn)], 20);
     u.set([pointer.x, pointer.y, pointer.press, aspect], 24);
     u.set([s.hillX, s.hillZ, s.hillAmp, s.hillRx], 28);
-    u.set([s.hillRz, s.summitAmp, s.climb, s.edgeBase], 32);
-    u.set([s.edgeSlope, s.edgeFall, s.roll, s.band], 36);
+    u.set([s.hillRz, s.hillRound, s.folds, s.foldCount], 32);
+    u.set([s.roll, s.dome, s.climb, s.band], 36);
     u.set([s.tiltZ, s.bendX, s.bendXCenter, s.bendZ], 40);
     u.set([s.bendZCenter, 0, 0, 0], 44);
     u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 48);
