@@ -12,8 +12,8 @@ interface TerrainProps {
 const MAX_DPR = 2;
 const SAMPLES = 4;
 
-/** Framing, tuned against the keyframe: above the summit, looking down across the crest. */
-const CAMERA: { eye: Vec3; target: Vec3; focal: number } = { eye: [0, 13.5, -2], target: [2, 3.6, 26], focal: 2 };
+/** Framing, tuned in the offline preview: high above, pitched ~40° down onto the land. */
+const CAMERA: { eye: Vec3; target: Vec3; focal: number } = { eye: [0, 26, -8], target: [6, 3, 22], focal: 1.9 };
 
 /**
  * Full-screen WebGPU terrain (a displaced mesh drawn as contour lines). Falls back to a static gradient (the parent's CSS)

@@ -1,7 +1,6 @@
-// A broad rolling landmass drawn as glowing topographic contour lines on black, modelled on the
-// keyframe: a rounded crest right of centre ringed by closed contours, bands bending down the slopes
-// toward the camera, colour running pink → yellow → green → blue → purple along each line, and a
-// soft haze behind.
+// Rolling land seen from high above, drawn as glowing topographic contour lines on black: it climbs
+// to the right with a modest hill (ringed by closed contours) toward the right, and its far edge
+// makes a strong diagonal skyline from low-left to high-right. Colour runs along each line.
 //
 // Rendered as a displaced grid mesh with 4× MSAA rather than raymarched: every pixel knows its exact
 // position on the land, so the contour height is exact and the lines stay smooth. The contour is
@@ -22,19 +21,21 @@ struct Uniforms {
 // ---------- terrain ----------
 
 /// Keep in step with the offline preview this was tuned against.
+/// Land climbing to the right, a modest hill toward the right, and a far edge that drops away later
+/// on the right than the left, so the skyline runs on a strong diagonal.
 fn terrain(x: f32, z: f32) -> f32 {
   let t = u.frame.z;
-  let crest = 6.0 * exp(-((x - 6.0) * (x - 6.0)) / 260.0 - ((z - 30.0) * (z - 30.0)) / 160.0);
-  let summit = 1.3 * exp(-((x - 5.0) * (x - 5.0)) / 40.0 - ((z - 28.0) * (z - 28.0)) / 26.0);
-  let rise = 3.2 / (1.0 + exp(-(x + 6.0) / 7.0));          // the left is lower
-  let face = -0.16 * max(0.0, 26.0 - z);                   // keeps sloping toward the camera
-  let behind = 0.05 * max(0.0, z - 38.0) * max(0.0, z - 38.0);
+  let hill = 3.6 * exp(-((x - 15.0) * (x - 15.0)) / 70.0 - ((z - 24.0) * (z - 24.0)) / 55.0);
+  let summit = 0.9 * exp(-((x - 14.0) * (x - 14.0)) / 18.0 - ((z - 23.0) * (z - 23.0)) / 14.0);
+  let climb = 0.13 * x;
+  let edge = 29.0 + 0.30 * x;
+  let behind = 0.12 * max(0.0, z - edge) * max(0.0, z - edge);
   // Smooth layered waves (no grid-based noise: its creases show up as stray lines in contours).
   let roll = 0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
            + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
            + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
            + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t);
-  return -0.6 + crest + summit + rise + face + roll - behind;
+  return hill + summit + climb + roll - behind;
 }
 
 // Blue → purple → pink → yellow → green, looping.
@@ -69,10 +70,10 @@ fn noise(p: vec2f) -> f32 {
 
 const GRID_X: u32 = 420u;
 const GRID_Z: u32 = 280u;
-const X_MIN: f32 = -46.0;
-const X_MAX: f32 = 58.0;
-const Z_MIN: f32 = -1.0;
-const Z_MAX: f32 = 60.0;
+const X_MIN: f32 = -50.0;
+const X_MAX: f32 = 72.0;
+const Z_MIN: f32 = -4.0;
+const Z_MAX: f32 = 62.0;
 
 struct MeshOut {
   @builtin(position) pos: vec4f,
@@ -115,9 +116,9 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let core = 1.0 - smoothstep(0.35, 1.25, px);
   let glow = 0.45 * exp(-px * 0.45) + 0.18 * exp(-px * 0.1);
   let legible = 1.0 - smoothstep(0.18, 0.45, w);  // fade lines too crowded to draw cleanly
-  let hue = 0.30 + (in.world.x + 20.0) * 0.024 - h * 0.012 + u.frame.z * 0.01;
+  let hue = 0.32 + (in.world.x + 20.0) * 0.013 - h * 0.01 + u.frame.z * 0.01;
   let dist = distance(in.world, u.camPos.xyz);
-  let fade = exp(-max(dist - 12.0, 0.0) * 0.03);
+  let fade = exp(-max(dist - 24.0, 0.0) * 0.03);
   var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * fade * legible;
   col = col / (1.0 + col * 0.35);
   return vec4f(col * u.frame.w, 1.0);
