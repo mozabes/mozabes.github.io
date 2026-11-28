@@ -2,6 +2,9 @@
 // to the right with a modest hill (ringed by closed contours) toward the right, and its far edge
 // makes a strong diagonal skyline from low-left to high-right. Colour runs along each line.
 //
+// Shape parameters and the sculpted height map come from public/terrain.json (made in /editor).
+// Mesh/height-map constants (X_MIN…, GRID_X…, HEIGHTMAP_SIZE) are prepended from shape.ts.
+//
 // Rendered as a displaced grid mesh with 4× MSAA rather than raymarched: every pixel knows its exact
 // position on the land, so the contour height is exact and the lines stay smooth. The contour is
 // evaluated from the analytic terrain function in the fragment shader, not interpolated from the
@@ -14,28 +17,65 @@ struct Uniforms {
   frame: vec4f,
   /// pointer in NDC (x, y), press (0..1), aspect
   pointer: vec4f,
+  /// hillX, hillZ, hillAmp, hillRx
+  shapeA: vec4f,
+  /// hillRz, summitAmp, climb, edgeBase
+  shapeB: vec4f,
+  /// edgeSlope, edgeFall, roll, band
+  shapeC: vec4f,
+  /// editor brush ring: x, z, radius, visible (0/1)
+  brush: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
+/// Sculpted height offsets over the mesh extents (EXTENT / HEIGHTMAP_SIZE from shape.ts).
+@group(0) @binding(1) var heightmap: texture_2d<f32>;
 
 // ---------- terrain ----------
 
-/// Keep in step with the offline preview this was tuned against.
-/// Land climbing to the right, a modest hill toward the right, and a far edge that drops away later
-/// on the right than the left, so the skyline runs on a strong diagonal.
-fn terrain(x: f32, z: f32) -> f32 {
+fn gauss(dx: f32, dz: f32, rx: f32, rz: f32) -> f32 {
+  return exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
+}
+
+/// The analytic land. Mirrors shapeHeight() in shape.ts.
+fn shapeHeight(x: f32, z: f32) -> f32 {
   let t = u.frame.z;
-  let hill = 3.6 * exp(-((x - 15.0) * (x - 15.0)) / 70.0 - ((z - 24.0) * (z - 24.0)) / 55.0);
-  let summit = 0.9 * exp(-((x - 14.0) * (x - 14.0)) / 18.0 - ((z - 23.0) * (z - 23.0)) / 14.0);
-  let climb = 0.13 * x;
-  let edge = 29.0 + 0.30 * x;
-  let behind = 0.12 * max(0.0, z - edge) * max(0.0, z - edge);
+  let hill = u.shapeA.z * gauss(x - u.shapeA.x, z - u.shapeA.y, u.shapeA.w, u.shapeB.x);
+  let summit = u.shapeB.y * gauss(x - (u.shapeA.x - 1.0), z - (u.shapeA.y - 1.0), u.shapeA.w * 0.5, u.shapeB.x * 0.5);
+  let edge = u.shapeB.w + u.shapeC.x * x;
+  let past = max(0.0, z - edge);
   // Smooth layered waves (no grid-based noise: its creases show up as stray lines in contours).
-  let roll = 0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
+  let roll = u.shapeC.z * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
            + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
            + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
-           + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t);
-  return hill + summit + climb + roll - behind;
+           + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
+  return hill + summit + u.shapeB.z * x + roll - u.shapeC.y * past * past;
+}
+
+fn hmLoad(i: i32, j: i32) -> f32 {
+  let n = i32(HEIGHTMAP_SIZE) - 1;
+  return textureLoad(heightmap, vec2i(clamp(i, 0, n), clamp(j, 0, n)), 0).r;
+}
+
+fn catmull(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
+  return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)));
+}
+
+/// Sculpted offset, bicubic so brush strokes stay smooth (bilinear would crease the contours).
+fn sculpt(x: f32, z: f32) -> f32 {
+  let uv = vec2f((x - X_MIN) / (X_MAX - X_MIN), (z - Z_MIN) / (Z_MAX - Z_MIN)) * f32(HEIGHTMAP_SIZE - 1u);
+  let b = vec2i(floor(uv));
+  let f = uv - floor(uv);
+  var rows: array<f32, 4>;
+  for (var j = 0; j < 4; j++) {
+    let y = b.y + j - 1;
+    rows[j] = catmull(hmLoad(b.x - 1, y), hmLoad(b.x, y), hmLoad(b.x + 1, y), hmLoad(b.x + 2, y), f.x);
+  }
+  return catmull(rows[0], rows[1], rows[2], rows[3], f.y);
+}
+
+fn terrain(x: f32, z: f32) -> f32 {
+  return shapeHeight(x, z) + sculpt(x, z);
 }
 
 // Blue → purple → pink → yellow → green, looping.
@@ -67,13 +107,6 @@ fn noise(p: vec2f) -> f32 {
 }
 
 // ---------- mesh ----------
-
-const GRID_X: u32 = 420u;
-const GRID_Z: u32 = 280u;
-const X_MIN: f32 = -50.0;
-const X_MAX: f32 = 72.0;
-const Z_MIN: f32 = -4.0;
-const Z_MAX: f32 = 62.0;
 
 struct MeshOut {
   @builtin(position) pos: vec4f,
@@ -109,7 +142,7 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
 @fragment
 fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let h = terrain(in.world.x, in.world.z) - in.dent;
-  let band = h / 0.2;
+  let band = h / u.shapeC.w;
   let w = max(fwidth(band), 1e-4);               // band units per pixel
   let f = fract(band);
   let px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
@@ -120,6 +153,12 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let dist = distance(in.world, u.camPos.xyz);
   let fade = exp(-max(dist - 24.0, 0.0) * 0.03);
   var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * fade * legible;
+  // Editor brush ring.
+  if (u.brush.w > 0.5) {
+    let r = distance(in.world.xz, u.brush.xy);
+    let rw = max(fwidth(r), 1e-4);
+    col += vec3f(1.0) * 0.8 * (1.0 - smoothstep(0.0, 1.5 * rw, abs(r - u.brush.z)));
+  }
   col = col / (1.0 + col * 0.35);
   return vec4f(col * u.frame.w, 1.0);
 }

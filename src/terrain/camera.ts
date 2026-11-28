@@ -1,6 +1,7 @@
 /** Minimal column-major 4×4 matrix helpers (WGSL's mat4x4f layout). */
 
-export type Vec3 = [number, number, number];
+export type { Vec3 } from './shape';
+import type { Vec3 } from './shape';
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
