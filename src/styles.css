@@ -1,0 +1,86 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #05060a;
+  color: var(--ygg-body-color);
+  font-family: var(--ygg-font-sans);
+  overflow: hidden;
+}
+
+.terrain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* No WebGPU: a still impression of the ridge in the same palette. */
+.terrain-fallback {
+  background:
+    radial-gradient(120% 80% at 110% 120%, transparent 55%, #05060a 56%),
+    linear-gradient(110deg, #3388ff 0%, #9d5cff 25%, #ff5cb8 50%, #ffdb4d 75%, #73ff80 100%);
+  opacity: 0.25;
+}
+
+.landing {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.landing > * {
+  pointer-events: auto;
+}
+
+.landing-name {
+  position: absolute;
+  top: clamp(1.25rem, 4vw, 2.5rem);
+  left: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.landing-name h1 {
+  letter-spacing: -0.01em;
+}
+
+.landing-links {
+  position: absolute;
+  right: clamp(1.25rem, 4vw, 2.5rem);
+  bottom: clamp(1.25rem, 4vw, 2.5rem);
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Glassy buttons over the terrain. */
+.landing-button {
+  background-color: color-mix(in srgb, #05060a 45%, transparent);
+  border-color: color-mix(in srgb, white 14%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ygg-text-strong);
+  font-size: 1.2rem;
+}
+
+/* Fade the chrome in once the intro has flown through the O. */
+.landing-name,
+.landing-links {
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition:
+    opacity 700ms ease,
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing[data-visible='true'] .landing-name,
+.landing[data-visible='true'] .landing-links {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.landing[data-visible='true'] .landing-links {
+  transition-delay: 150ms;
+}

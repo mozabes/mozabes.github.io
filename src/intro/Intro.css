@@ -1,0 +1,43 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: block;
+  cursor: pointer;
+}
+
+.intro text {
+  font-family: var(--ygg-font-sans);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.intro-measure {
+  visibility: hidden;
+}
+
+.intro-veil {
+  fill: #0b0c10;
+}
+
+.intro-type {
+  fill: #fff;
+}
+
+.intro-o-ring {
+  fill: none;
+  stroke: url(#intro-o-stroke);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.85;
+}
+
+.intro-word {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.intro-zoom {
+  transform-box: view-box;
+  will-change: transform;
+}
