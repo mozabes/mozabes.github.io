@@ -8,10 +8,16 @@ import { App } from './App';
 // this branch and the editor's code are dropped from the bundle.
 const Editor = import.meta.env.DEV ? lazy(() => import('./editor/Editor')) : null;
 const isEditor = Editor !== null && location.pathname.startsWith('/editor');
+const Snap = import.meta.env.DEV ? lazy(() => import('./snap/Snap')) : null;
+const isSnap = Snap !== null && location.pathname.startsWith('/snap');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isEditor && Editor ? (
+    {isSnap && Snap ? (
+      <Suspense fallback={null}>
+        <Snap />
+      </Suspense>
+    ) : isEditor && Editor ? (
       <Suspense fallback={null}>
         <Editor />
       </Suspense>

@@ -12,6 +12,17 @@ function terrainEditorSave(): Plugin {
     name: 'terrain-editor-save',
     apply: 'serve',
     configureServer(server) {
+      // Dev-only: /snap posts its rendered frame here (as a PNG data URL) for headless previews.
+      server.middlewares.use('/__editor/snap', (req, res) => {
+        let body = '';
+        req.on('data', (chunk) => (body += chunk));
+        req.on('end', async () => {
+          const name = String(new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? 'snap').replace(/[^\w-]/g, '');
+          await writeFile(resolve(server.config.root, `.snap/${name}.png`), Buffer.from(body.split(',')[1] ?? '', 'base64'));
+          res.statusCode = 204;
+          res.end();
+        });
+      });
       server.middlewares.use('/__editor/save', (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;

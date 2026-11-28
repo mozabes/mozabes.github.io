@@ -11,14 +11,11 @@ const norm = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/**
- * Look-at whose screen-right is `up × forward`, matching the offline preview the framing was
- * tuned in (world +x appears on the right when looking along +z). The camera looks down its -z.
- */
-export function lookAt(eye: Vec3, target: Vec3, up: Vec3 = [0, 1, 0]): Float32Array {
+/** Right-handed Z-up look-at: screen-right is forward × up, so +x is on the right looking along +y. */
+export function lookAt(eye: Vec3, target: Vec3, up: Vec3 = [0, 0, 1]): Float32Array {
   const f = norm(sub(target, eye));
-  const x = norm(cross(up, f));
-  const y = cross(f, x);
+  const x = norm(cross(f, up));
+  const y = cross(x, f);
   const z: Vec3 = [-f[0], -f[1], -f[2]];
   return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 }

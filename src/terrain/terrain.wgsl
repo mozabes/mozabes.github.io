@@ -1,13 +1,12 @@
-// A broad rolling landmass (the f3ae496 shape, after keyframe 4) drawn as glowing topographic contour
-// lines on black, colour running along each line.
+// Rolling land on the x/y plane (Z-up), drawn as glowing topographic contour lines of equal z on
+// black, each line one colour set by its height (after keyframe 4).
 //
 // Shape parameters and the sculpted height map come from public/terrain.json (made in /editor).
-// Mesh/height-map constants (X_MIN…, GRID_X…, HEIGHTMAP_SIZE) are prepended from shape.ts.
+// GRID_X, GRID_Y and HEIGHTMAP_SIZE are prepended from shape.ts.
 //
-// Rendered as a displaced grid mesh with 4× MSAA rather than raymarched: every pixel knows its exact
-// position on the land, so the contour height is exact and the lines stay smooth. The contour is
-// evaluated from the analytic terrain function in the fragment shader, not interpolated from the
-// mesh, so lines don't kink at triangle edges.
+// Rendered as a displaced grid mesh with 4x MSAA: every pixel knows its exact position on the land,
+// and the contour is evaluated from the analytic terrain in the fragment shader (not interpolated
+// from the mesh), so lines stay smooth and don't kink at triangle edges.
 
 struct Uniforms {
   viewProj: mat4x4f,
@@ -18,70 +17,110 @@ struct Uniforms {
   pointer: vec4f,
   /// Shape values in SHAPE_FIELDS order (shape.ts).
   shape: array<vec4f, 7>,
-  /// editor brush ring: x, z, radius, visible (0/1)
+  /// editor brush ring: x, y, radius, visible (0/1)
   brush: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
-/// Sculpted height offsets over the mesh extents (EXTENT / HEIGHTMAP_SIZE from shape.ts).
+/// Sculpted height offsets stretched over the whole plane.
 @group(0) @binding(1) var heightmap: texture_2d<f32>;
 
 // ---------- terrain ----------
 
-fn gauss(dx: f32, dz: f32, rx: f32, rz: f32) -> f32 {
-  return exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
-}
-
-const S_CRESTX: u32 = 0u;
-const S_CRESTZ: u32 = 1u;
-const S_CRESTAMP: u32 = 2u;
-const S_CRESTRX: u32 = 3u;
-const S_CRESTRZ: u32 = 4u;
-const S_SUMMITX: u32 = 5u;
-const S_SUMMITZ: u32 = 6u;
-const S_SUMMITAMP: u32 = 7u;
-const S_SUMMITRX: u32 = 8u;
-const S_SUMMITRZ: u32 = 9u;
-const S_RISEAMP: u32 = 10u;
-const S_RISEX: u32 = 11u;
-const S_RISESOFT: u32 = 12u;
-const S_FACESLOPE: u32 = 13u;
-const S_FACEZ: u32 = 14u;
-const S_BEHINDZ: u32 = 15u;
-const S_BEHINDFALL: u32 = 16u;
-const S_ROLL: u32 = 17u;
-const S_BASE: u32 = 18u;
+const S_SIZEX: u32 = 0u;
+const S_SIZEY: u32 = 1u;
+const S_BASE: u32 = 2u;
+const S_UNDAMP: u32 = 3u;
+const S_UNDSCALE: u32 = 4u;
+const S_UNDROUGH: u32 = 5u;
+const S_UNDSTRETCH: u32 = 6u;
+const S_UNDANGLE: u32 = 7u;
+const S_UNDWARP: u32 = 8u;
+const S_SEED: u32 = 9u;
+const S_DRIFT: u32 = 10u;
+const S_RIDGEAMP: u32 = 11u;
+const S_RIDGEANGLE: u32 = 12u;
+const S_RIDGEOFFSET: u32 = 13u;
+const S_RIDGEWIDTH: u32 = 14u;
+const S_TILTX: u32 = 15u;
+const S_TILTY: u32 = 16u;
+const S_BENDX: u32 = 17u;
+const S_BENDY: u32 = 18u;
 const S_BAND: u32 = 19u;
-const S_CLIMB: u32 = 20u;
-const S_TILTZ: u32 = 21u;
-const S_BENDX: u32 = 22u;
-const S_BENDXCENTER: u32 = 23u;
-const S_BENDZ: u32 = 24u;
-const S_BENDZCENTER: u32 = 25u;
-const S_HUESTART: u32 = 26u;
-const S_HUERATE: u32 = 27u;
+const S_LINEWIDTH: u32 = 20u;
+const S_GLOW: u32 = 21u;
+const S_HUESTART: u32 = 22u;
+const S_HUEPERLINE: u32 = 23u;
+
+const DEG: f32 = 0.017453292;
+const TAU: f32 = 6.283185307;
 
 fn sv(i: u32) -> f32 {
   return u.shape[i / 4u][i % 4u];
 }
 
-/// The analytic land (the f3ae496 shape). Mirrors shapeHeight() in shape.ts.
-fn shapeHeight(x: f32, z: f32) -> f32 {
+/// Integer hash; identical to hash() in shape.ts so picking matches the picture.
+fn ihash(ix: i32, iy: i32, seed: u32) -> u32 {
+  var h = (bitcast<u32>(ix) * 0x8da6b343u) ^ (bitcast<u32>(iy) * 0xd8163841u) ^ (seed * 0xcb1ab31fu);
+  h = h ^ (h >> 16u);
+  h = h * 0x7feb352du;
+  h = h ^ (h >> 15u);
+  h = h * 0x846ca68bu;
+  h = h ^ (h >> 16u);
+  return h;
+}
+
+/// Gradient noise with a quintic fade (C2-smooth, so contours never crease). Roughly -1..1.
+fn gnoise(p: vec2f, seed: u32) -> f32 {
+  let i = vec2i(floor(p));
+  let f = p - floor(p);
+  let a0 = f32(ihash(i.x, i.y, seed)) * (TAU / 4294967296.0);
+  let a1 = f32(ihash(i.x + 1, i.y, seed)) * (TAU / 4294967296.0);
+  let a2 = f32(ihash(i.x, i.y + 1, seed)) * (TAU / 4294967296.0);
+  let a3 = f32(ihash(i.x + 1, i.y + 1, seed)) * (TAU / 4294967296.0);
+  let g00 = dot(vec2f(cos(a0), sin(a0)), f);
+  let g10 = dot(vec2f(cos(a1), sin(a1)), f - vec2f(1.0, 0.0));
+  let g01 = dot(vec2f(cos(a2), sin(a2)), f - vec2f(0.0, 1.0));
+  let g11 = dot(vec2f(cos(a3), sin(a3)), f - vec2f(1.0, 1.0));
+  let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return 1.4 * mix(mix(g00, g10, w.x), mix(g01, g11, w.x), w.y);
+}
+
+fn fbm(p0: vec2f, octaves: u32, gain: f32, seed: u32) -> f32 {
+  let c = cos(0.6);
+  let s = sin(0.6);
+  var p = p0;
+  var sum = 0.0;
+  var amp = 1.0;
+  var norm = 0.0;
+  for (var i = 0u; i < octaves; i++) {
+    sum += amp * gnoise(p, seed + i);
+    norm += amp;
+    amp *= gain;
+    p = vec2f(c * p.x - s * p.y, s * p.x + c * p.y) * 2.03;
+  }
+  return sum / norm;
+}
+
+/// The analytic land: height z over the x/y plane. Mirrors shapeHeight() in shape.ts.
+fn shapeHeight(x: f32, y: f32) -> f32 {
   let t = u.frame.z;
-  let crest = sv(S_CRESTAMP) * gauss(x - sv(S_CRESTX), z - sv(S_CRESTZ), sv(S_CRESTRX), sv(S_CRESTRZ));
-  let summit = sv(S_SUMMITAMP) * gauss(x - sv(S_SUMMITX), z - sv(S_SUMMITZ), sv(S_SUMMITRX), sv(S_SUMMITRZ));
-  let rise = sv(S_RISEAMP) / (1.0 + exp(-(x - sv(S_RISEX)) / sv(S_RISESOFT)));
-  let face = -sv(S_FACESLOPE) * max(0.0, sv(S_FACEZ) - z);
-  let past = max(0.0, z - sv(S_BEHINDZ));
-  // Smooth layered waves (no grid-based noise: its creases show up as stray lines in contours).
-  let roll = sv(S_ROLL) * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
-           + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
-           + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
-           + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
-  let bx = (x - sv(S_BENDXCENTER)) / 10.0;
-  let bz = (z - sv(S_BENDZCENTER)) / 10.0;
-  let plane = sv(S_CLIMB) * x + sv(S_TILTZ) * z + sv(S_BENDX) * bx * bx + sv(S_BENDZ) * bz * bz;
-  return sv(S_BASE) + crest + summit + rise + face + roll + plane - sv(S_BEHINDFALL) * past * past;
+  let seed = u32(sv(S_SEED));
+  // Undulations: smooth fractal noise, stretched along a direction and gently swirled.
+  let ca = cos(sv(S_UNDANGLE) * DEG);
+  let sa = sin(sv(S_UNDANGLE) * DEG);
+  var q = vec2f((ca * x + sa * y) / (sv(S_UNDSCALE) * sv(S_UNDSTRETCH)), (-sa * x + ca * y) / sv(S_UNDSCALE))
+        + t * sv(S_DRIFT) * vec2f(0.02, 0.013);
+  let warp = vec2f(fbm(q * 0.5 + vec2f(5.2, 1.3), 2u, 0.5, seed + 50u), fbm(q * 0.5 + vec2f(1.7, 9.2), 2u, 0.5, seed + 80u));
+  q += sv(S_UNDWARP) * warp;
+  let und = sv(S_UNDAMP) * fbm(q, 5u, sv(S_UNDROUGH), seed);
+  // Ridge: a broad raised band across the whole plane.
+  let ra = sv(S_RIDGEANGLE) * DEG;
+  let d = (sin(ra) * x - cos(ra) * y + sv(S_RIDGEOFFSET)) / sv(S_RIDGEWIDTH);
+  let ridge = sv(S_RIDGEAMP) * exp(-d * d);
+  let b = vec2f(x, y) / 100.0;
+  let plane = sv(S_TILTX) * x + sv(S_TILTY) * y + sv(S_BENDX) * b.x * b.x + sv(S_BENDY) * b.y * b.y;
+  return sv(S_BASE) + und + ridge + plane;
 }
 
 fn hmLoad(i: i32, j: i32) -> f32 {
@@ -94,35 +133,28 @@ fn catmull(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
 }
 
 /// Sculpted offset, bicubic so brush strokes stay smooth (bilinear would crease the contours).
-fn sculpt(x: f32, z: f32) -> f32 {
-  let uv = vec2f((x - X_MIN) / (X_MAX - X_MIN), (z - Z_MIN) / (Z_MAX - Z_MIN)) * f32(HEIGHTMAP_SIZE - 1u);
+fn sculpt(x: f32, y: f32) -> f32 {
+  let uv = (vec2f(x / sv(S_SIZEX), y / sv(S_SIZEY)) + 0.5) * f32(HEIGHTMAP_SIZE - 1u);
   let b = vec2i(floor(uv));
   let f = uv - floor(uv);
   var rows: array<f32, 4>;
   for (var j = 0; j < 4; j++) {
-    let y = b.y + j - 1;
-    rows[j] = catmull(hmLoad(b.x - 1, y), hmLoad(b.x, y), hmLoad(b.x + 1, y), hmLoad(b.x + 2, y), f.x);
+    let r = b.y + j - 1;
+    rows[j] = catmull(hmLoad(b.x - 1, r), hmLoad(b.x, r), hmLoad(b.x + 1, r), hmLoad(b.x + 2, r), f.x);
   }
   return catmull(rows[0], rows[1], rows[2], rows[3], f.y);
 }
 
-fn terrain(x: f32, z: f32) -> f32 {
-  return shapeHeight(x, z) + sculpt(x, z);
+fn terrain(x: f32, y: f32) -> f32 {
+  return shapeHeight(x, y) + sculpt(x, y);
 }
 
-// Blue → purple → pink → yellow → green, looping.
-fn palette(s: f32) -> vec3f {
-  var cols = array<vec3f, 5>(
-    vec3f(0.22, 0.56, 1.00), // blue
-    vec3f(0.62, 0.36, 1.00), // purple
-    vec3f(1.00, 0.34, 0.70), // pink
-    vec3f(1.00, 0.84, 0.32), // yellow
-    vec3f(0.42, 1.00, 0.55), // green
-  );
-  let x = fract(s) * 5.0;
-  let i = u32(floor(x));
-  let f = smoothstep(0.0, 1.0, fract(x));
-  return mix(cols[i % 5u], cols[(i + 1u) % 5u], f);
+/// A soft spectrum: hue 0 red, 0.33 green, 0.66 blue, wrapping.
+fn palette(h: f32) -> vec3f {
+  let k = fract(h) * 6.0;
+  let rgb = clamp(abs(fract(vec3f(k / 6.0) + vec3f(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, vec3f(0.0), vec3f(1.0));
+  let c = rgb * rgb * (3.0 - 2.0 * rgb);
+  return mix(vec3f(1.0), c, 0.78);
 }
 
 fn hash2(p: vec2f) -> f32 {
@@ -153,16 +185,16 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
   // Two triangles per quad: (0,0) (1,0) (0,1) / (0,1) (1,0) (1,1).
   var offs = array<vec2u, 6>(vec2u(0u, 0u), vec2u(1u, 0u), vec2u(0u, 1u), vec2u(0u, 1u), vec2u(1u, 0u), vec2u(1u, 1u));
   let cell = vec2u(quad % GRID_X, quad / GRID_X) + offs[corner];
-  let x = mix(X_MIN, X_MAX, f32(cell.x) / f32(GRID_X));
-  let z = mix(Z_MIN, Z_MAX, f32(cell.y) / f32(GRID_Z));
-  var p = vec3f(x, terrain(x, z), z);
+  let x = (f32(cell.x) / f32(GRID_X) - 0.5) * sv(S_SIZEX);
+  let y = (f32(cell.y) / f32(GRID_Y) - 0.5) * sv(S_SIZEY);
+  var p = vec3f(x, y, terrain(x, y));
 
   // A gentle dent under the pointer, measured on screen so it always sits under the cursor.
   let clip0 = u.viewProj * vec4f(p, 1.0);
   let ndc = clip0.xy / max(clip0.w, 0.01);
   let d = (ndc - u.pointer.xy) * vec2f(u.pointer.w, 1.0);
-  let dent = u.pointer.z * 0.35 * exp(-dot(d, d) / 0.02);
-  p.y -= dent;
+  let dent = u.pointer.z * 2.0 * sv(S_BAND) * exp(-dot(d, d) / 0.02);
+  p.z -= dent;
 
   var out: MeshOut;
   out.pos = u.viewProj * vec4f(p, 1.0);
@@ -173,21 +205,22 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
 
 @fragment
 fn fsMesh(in: MeshOut) -> @location(0) vec4f {
-  let h = terrain(in.world.x, in.world.z) - in.dent;
+  let h = terrain(in.world.x, in.world.y) - in.dent;
   let band = h / sv(S_BAND);
   let w = max(fwidth(band), 1e-4);               // band units per pixel
   let f = fract(band);
   let px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
-  let core = 1.0 - smoothstep(0.35, 1.25, px);
-  let glow = 0.45 * exp(-px * 0.45) + 0.18 * exp(-px * 0.1);
-  // Where lines crowd closer than a few pixels, dim them a little so they don't shimmer.
-  let legible = mix(1.0, 0.45, smoothstep(0.2, 0.6, w));
-  // Colour runs along each line (with x), as in the keyframe. No distance fade.
-  let hue = sv(S_HUESTART) + (in.world.x + 20.0) * sv(S_HUERATE) - h * 0.012 + u.frame.z * 0.01;
-  var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * legible;
+  let half = 0.5 * sv(S_LINEWIDTH);
+  let core = 1.0 - smoothstep(half - 0.5, half + 0.6, px);
+  let glow = sv(S_GLOW) * (0.35 * exp(-px * 0.5) + 0.12 * exp(-px * 0.12));
+  // Where lines crowd closer than a few pixels, dim them so they don't shimmer into a solid sheet.
+  let legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w));
+  // Colour comes only from which contour this is (its z level), so each line is one colour.
+  let hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
+  var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.3 + glow) * legible;
   // Editor brush ring.
   if (u.brush.w > 0.5) {
-    let r = distance(in.world.xz, u.brush.xy);
+    let r = distance(in.world.xy, u.brush.xy);
     let rw = max(fwidth(r), 1e-4);
     col += vec3f(1.0) * 0.8 * (1.0 - smoothstep(0.0, 1.5 * rw, abs(r - u.brush.z)));
   }

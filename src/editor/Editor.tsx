@@ -3,12 +3,13 @@ import { Button, Divider, Kbd, NumberInput, Range, Switch, Text, ToastProvider, 
 import { TerrainRenderer } from '../terrain/renderer';
 import {
   DEFAULT_DOC,
-  EXTENT,
   HEIGHTMAP_SIZE,
   SHAPE_FIELDS,
   decodeHeightmap,
   encodeHeightmap,
+  fromTexel,
   loadTerrainDoc,
+  normalizeDoc,
   sampleHeightmap,
   shapeHeight,
   toTexel,
@@ -22,9 +23,9 @@ import './Editor.css';
 type Tool = 'orbit' | 'raise' | 'lower' | 'smooth';
 
 // Versioned: bump when the Shape model changes so old drafts don't override new defaults.
-const DRAFT_KEY = 'terrain-editor-draft-v3';
+const DRAFT_KEY = 'terrain-editor-draft-v4';
 
-// ---------- camera orbit maths ----------
+// ---------- camera orbit maths (Z-up) ----------
 
 interface Orbit {
   yaw: number;
@@ -35,12 +36,12 @@ interface Orbit {
 function toOrbit(c: CameraState): Orbit {
   const d = [c.eye[0] - c.target[0], c.eye[1] - c.target[1], c.eye[2] - c.target[2]];
   const dist = Math.hypot(d[0], d[1], d[2]);
-  return { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / dist), dist };
+  return { yaw: Math.atan2(d[0], d[1]), pitch: Math.asin(d[2] / dist), dist };
 }
 
 function fromOrbit(target: Vec3, o: Orbit): Vec3 {
   const c = Math.cos(o.pitch);
-  return [target[0] + o.dist * c * Math.sin(o.yaw), target[1] + o.dist * Math.sin(o.pitch), target[2] + o.dist * c * Math.cos(o.yaw)];
+  return [target[0] + o.dist * c * Math.sin(o.yaw), target[1] + o.dist * c * Math.cos(o.yaw), target[2] + o.dist * Math.sin(o.pitch)];
 }
 
 const round = (n: number, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
@@ -56,7 +57,7 @@ function EditorInner() {
   const [camera, setCamera] = useState<CameraState>(DEFAULT_DOC.camera);
   const [shape, setShape] = useState<Shape>(DEFAULT_DOC.shape);
   const [tool, setTool] = useState<Tool>('orbit');
-  const [radius, setRadius] = useState(5);
+  const [radius, setRadius] = useState(20);
   const [strength, setStrength] = useState(0.35);
   const [waves, setWaves] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -73,8 +74,7 @@ function EditorInner() {
         const draft = localStorage.getItem(DRAFT_KEY);
         if (draft) {
           // Older drafts may lack newer fields; fill them from the defaults.
-          const d = JSON.parse(draft) as Partial<TerrainDoc>;
-          doc = { ...saved, ...d, version: 1, camera: { ...DEFAULT_DOC.camera, ...d.camera }, shape: { ...DEFAULT_DOC.shape, ...d.shape } };
+          doc = normalizeDoc({ ...saved, ...(JSON.parse(draft) as Partial<TerrainDoc>) });
         }
       } catch {
         /* no draft */
@@ -105,7 +105,7 @@ function EditorInner() {
   }, [camera, shape, waves]);
 
   const docNow = useCallback(
-    (withMap = true): TerrainDoc => ({ version: 1, camera, shape, ...(withMap ? { heightmap: encodeHeightmap(mapRef.current) } : {}) }),
+    (withMap = true): TerrainDoc => ({ version: 2, camera, shape, ...(withMap ? { heightmap: encodeHeightmap(mapRef.current) } : {}) }),
     [camera, shape],
   );
 
@@ -129,31 +129,29 @@ function EditorInner() {
       if (!r || !canvas) return null;
       const rect = canvas.getBoundingClientRect();
       const { origin, dir } = r.ray(((clientX - rect.left) / rect.width) * 2 - 1, -(((clientY - rect.top) / rect.height) * 2 - 1));
-      const h = (x: number, z: number) => shapeHeight(shape, x, z, r.time) + sampleHeightmap(mapRef.current, x, z);
+      const h = (x: number, y: number) => shapeHeight(shape, x, y, r.time) + sampleHeightmap(shape, mapRef.current, x, y);
+      const at = (t: number): Vec3 => [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t];
       let t = 0.5;
       let prev = t;
-      for (let i = 0; i < 600 && t < 400; i++) {
-        const x = origin[0] + dir[0] * t;
-        const y = origin[1] + dir[1] * t;
-        const z = origin[2] + dir[2] * t;
-        const d = y - h(x, z);
+      for (let i = 0; i < 800 && t < 4000; i++) {
+        const p = at(t);
+        const d = p[2] - h(p[0], p[1]);
         if (d < 0) {
           // Refine between the last two samples.
           let lo = prev;
           let hi = t;
-          for (let k = 0; k < 20; k++) {
+          for (let k = 0; k < 24; k++) {
             const m = (lo + hi) / 2;
-            const yy = origin[1] + dir[1] * m;
-            if (yy < h(origin[0] + dir[0] * m, origin[2] + dir[2] * m)) hi = m;
+            const q = at(m);
+            if (q[2] < h(q[0], q[1])) hi = m;
             else lo = m;
           }
-          const x2 = origin[0] + dir[0] * hi;
-          const z2 = origin[2] + dir[2] * hi;
-          if (x2 < EXTENT.xMin || x2 > EXTENT.xMax || z2 < EXTENT.zMin || z2 > EXTENT.zMax) return null;
-          return [x2, z2];
+          const [x2, y2] = at(hi);
+          if (Math.abs(x2) > shape.sizeX / 2 || Math.abs(y2) > shape.sizeY / 2) return null;
+          return [x2, y2];
         }
         prev = t;
-        t += Math.max(0.05, d * 0.4);
+        t += Math.max(0.1, d * 0.4);
       }
       return null;
     },
@@ -161,19 +159,18 @@ function EditorInner() {
   );
 
   const stamp = useCallback(
-    (x: number, z: number) => {
+    (x: number, y: number) => {
       const map = mapRef.current;
-      const [cu, cv] = toTexel(x, z);
-      const texelsPerUnit = (HEIGHTMAP_SIZE - 1) / (EXTENT.xMax - EXTENT.xMin);
+      const [cu, cv] = toTexel(shape, x, y);
+      const texelsPerUnit = (HEIGHTMAP_SIZE - 1) / Math.min(shape.sizeX, shape.sizeY);
       const rt = radius * texelsPerUnit * 1.6;
       const sign = tool === 'lower' ? -1 : 1;
       const src = tool === 'smooth' ? map.slice() : map;
       for (let v = Math.max(0, Math.floor(cv - rt)); v <= Math.min(HEIGHTMAP_SIZE - 1, Math.ceil(cv + rt)); v++) {
         for (let u = Math.max(0, Math.floor(cu - rt)); u <= Math.min(HEIGHTMAP_SIZE - 1, Math.ceil(cu + rt)); u++) {
-          // Height-map texels aren't square in world units (x and z extents differ); measure in world.
-          const wx = EXTENT.xMin + (u / (HEIGHTMAP_SIZE - 1)) * (EXTENT.xMax - EXTENT.xMin);
-          const wz = EXTENT.zMin + (v / (HEIGHTMAP_SIZE - 1)) * (EXTENT.zMax - EXTENT.zMin);
-          const d2 = ((wx - x) ** 2 + (wz - z) ** 2) / (radius * radius);
+          // Height-map texels aren't square in world units (x and y sizes differ); measure in world.
+          const [wx, wy] = fromTexel(shape, u, v);
+          const d2 = ((wx - x) ** 2 + (wy - y) ** 2) / (radius * radius);
           if (d2 > 2.5) continue;
           const falloff = Math.exp(-d2 * 2);
           const i = v * HEIGHTMAP_SIZE + u;
@@ -190,13 +187,13 @@ function EditorInner() {
               }
             map[i] += (sum / n - map[i]) * falloff * strength;
           } else {
-            map[i] += sign * falloff * strength * 0.12;
+            map[i] += sign * falloff * strength * 0.4;
           }
         }
       }
       rendererRef.current?.setHeightmap(map);
     },
-    [radius, strength, tool],
+    [radius, strength, tool, shape],
   );
 
   // ---------- pointer ----------
@@ -217,7 +214,7 @@ function EditorInner() {
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const r = rendererRef.current;
     const hit = tool !== 'orbit' ? pick(e.clientX, e.clientY) : null;
-    if (r) r.brush = hit ? { x: hit[0], z: hit[1], radius } : null;
+    if (r) r.brush = hit ? { x: hit[0], y: hit[1], radius } : null;
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -229,11 +226,11 @@ function EditorInner() {
       const o = d.orbit;
       const scale = o.dist * 0.0015;
       // Screen-right and screen-forward on the ground plane (the view's right is up × forward).
-      const right: Vec3 = [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
-      const fwd: Vec3 = [-Math.sin(o.yaw), 0, -Math.cos(o.yaw)];
+      const right: Vec3 = [-Math.cos(o.yaw), Math.sin(o.yaw), 0];
+      const fwd: Vec3 = [-Math.sin(o.yaw), -Math.cos(o.yaw), 0];
       // Grab-to-pan: the land follows the cursor. Dragging right moves the camera left (-right);
       // dragging down (dy > 0) moves it forward (+fwd), which slides the land down the screen.
-      const target: Vec3 = [d.target[0] - right[0] * dx * scale + fwd[0] * dy * scale, d.target[1], d.target[2] - right[2] * dx * scale + fwd[2] * dy * scale];
+      const target: Vec3 = [d.target[0] - right[0] * dx * scale + fwd[0] * dy * scale, d.target[1] - right[1] * dx * scale + fwd[1] * dy * scale, d.target[2]];
       setCamera((c) => ({ ...c, target, eye: fromOrbit(target, o) }));
     } else if (hit) {
       stamp(hit[0], hit[1]);
@@ -248,7 +245,7 @@ function EditorInner() {
   const onWheel = (e: React.WheelEvent) => {
     setCamera((c) => {
       const o = toOrbit(c);
-      return { ...c, eye: fromOrbit(c.target, { ...o, dist: Math.min(200, Math.max(3, o.dist * Math.exp(e.deltaY * 0.001))) }) };
+      return { ...c, eye: fromOrbit(c.target, { ...o, dist: Math.min(2500, Math.max(5, o.dist * Math.exp(e.deltaY * 0.001))) }) };
     });
   };
 
@@ -265,8 +262,8 @@ function EditorInner() {
     '2': () => setTool('raise'),
     '3': () => setTool('lower'),
     '4': () => setTool('smooth'),
-    '[': () => setRadius((r) => Math.max(0.5, round(r / 1.2, 1))),
-    ']': () => setRadius((r) => Math.min(30, round(r * 1.2, 1))),
+    '[': () => setRadius((r) => Math.max(1, round(r / 1.2, 1))),
+    ']': () => setRadius((r) => Math.min(150, round(r * 1.2, 1))),
     'mod+z': undo,
   });
 
@@ -361,7 +358,7 @@ function EditorInner() {
           <Text size="small" weight="semibold" tone="muted">
             Brush
           </Text>
-          <Range label="Size" min={0.5} max={30} step={0.1} value={radius} format={(v) => v.toFixed(1)} onChange={(e) => setRadius(Number(e.target.value))} />
+          <Range label="Size" min={1} max={150} step={0.5} value={radius} format={(v) => v.toFixed(1)} onChange={(e) => setRadius(Number(e.target.value))} />
           <Range label="Strength" min={0.02} max={1} step={0.01} value={strength} format={(v) => v.toFixed(2)} onChange={(e) => setStrength(Number(e.target.value))} />
           <div className="editor-row">
             <Button size="small" variant="neutral" onClick={undo}>
@@ -375,23 +372,28 @@ function EditorInner() {
 
         <Divider spacing="small" />
 
+        {[...new Set(SHAPE_FIELDS.map((f) => f.group))].map((group) => (
+          <section key={group} className="editor-section">
+            <Text size="small" weight="semibold" tone="muted">
+              {group}
+            </Text>
+            {SHAPE_FIELDS.filter((f) => f.group === group).map((f) => (
+              <Range
+                key={f.key}
+                label={f.label}
+                min={f.min}
+                max={f.max}
+                step={f.step}
+                value={shape[f.key]}
+                format={(v) => String(round(v, 4))}
+                onChange={(e) => setShape((s) => ({ ...s, [f.key]: Number(e.target.value) }))}
+              />
+            ))}
+          </section>
+        ))}
+
         <section className="editor-section">
-          <Text size="small" weight="semibold" tone="muted">
-            Shape
-          </Text>
-          {SHAPE_FIELDS.map((f) => (
-            <Range
-              key={f.key}
-              label={f.label}
-              min={f.min}
-              max={f.max}
-              step={f.step}
-              value={shape[f.key]}
-              format={(v) => String(round(v, 4))}
-              onChange={(e) => setShape((s) => ({ ...s, [f.key]: Number(e.target.value) }))}
-            />
-          ))}
-          <Switch label="Preview waves moving" checked={waves} onChange={(e) => setWaves(e.target.checked)} />
+          <Switch label="Preview drift" checked={waves} onChange={(e) => setWaves(e.target.checked)} />
         </section>
 
         <Divider spacing="small" />
@@ -432,6 +434,9 @@ function EditorInner() {
               Revert
             </Button>
           </div>
+          <Button size="small" variant="neutral" onClick={() => { setShape(DEFAULT_DOC.shape); setCamera(DEFAULT_DOC.camera); }}>
+            Reset shape and camera to defaults
+          </Button>
           <Text size="xSmall" tone="faint">
             Work in progress is kept in this browser until you save. Saving writes public/terrain.json, which the site loads.
           </Text>

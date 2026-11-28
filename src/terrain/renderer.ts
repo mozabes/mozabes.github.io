@@ -1,6 +1,6 @@
 import shaderBody from './terrain.wgsl?raw';
 import { lookAt, multiply, perspective } from './camera';
-import { EXTENT, GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
+import { GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
 
 /** Device pixels to render, capped; 4× MSAA on top keeps edges clean. */
 const MAX_DPR = 2;
@@ -8,12 +8,8 @@ const SAMPLES = 4;
 
 // The shader's mesh and height-map constants come from shape.ts so there's one source of truth.
 const shaderSource = `
-const X_MIN: f32 = ${EXTENT.xMin.toFixed(1)};
-const X_MAX: f32 = ${EXTENT.xMax.toFixed(1)};
-const Z_MIN: f32 = ${EXTENT.zMin.toFixed(1)};
-const Z_MAX: f32 = ${EXTENT.zMax.toFixed(1)};
 const GRID_X: u32 = ${GRID.x}u;
-const GRID_Z: u32 = ${GRID.z}u;
+const GRID_Y: u32 = ${GRID.y}u;
 const HEIGHTMAP_SIZE: u32 = ${HEIGHTMAP_SIZE}u;
 ${shaderBody}`;
 
@@ -22,6 +18,11 @@ export interface RendererOptions {
   fadeIn?: number;
   /** Animate the waves. */
   animate?: boolean;
+  /**
+   * Render into an off-screen texture instead of the canvas's WebGPU context (read it back with
+   * capture()). Dev-only: headless Chromium can't present a WebGPU canvas but can render off-screen.
+   */
+  offscreen?: boolean;
 }
 
 /**
@@ -33,13 +34,14 @@ export class TerrainRenderer {
   shape: Shape;
   /** Pointer dent in NDC, eased by the caller. */
   pointer = { x: 0, y: -2, press: 0 };
-  /** Editor brush ring (world x, z, radius); hidden when null. */
-  brush: { x: number; z: number; radius: number } | null = null;
+  /** Editor brush ring (world x, y, radius); hidden when null. */
+  brush: { x: number; y: number; radius: number } | null = null;
   animate: boolean;
 
   private uniforms = new Float32Array(60);
   private color: GPUTexture | null = null;
   private depth: GPUTexture | null = null;
+  private target: GPUTexture | null = null;
   private frame = 0;
   private start = performance.now();
   private observer: ResizeObserver;
@@ -48,7 +50,7 @@ export class TerrainRenderer {
   private constructor(
     private canvas: HTMLCanvasElement,
     private device: GPUDevice,
-    private context: GPUCanvasContext,
+    private context: GPUCanvasContext | null,
     private format: GPUTextureFormat,
     private sky: GPURenderPipeline,
     private mesh: GPURenderPipeline,
@@ -80,7 +82,7 @@ export class TerrainRenderer {
     camera: CameraState,
     shape: Shape,
     heightmap: Float32Array<ArrayBuffer>,
-    { fadeIn = 1.2, animate = true }: RendererOptions = {},
+    { fadeIn = 1.2, animate = true, offscreen = false }: RendererOptions = {},
   ): Promise<TerrainRenderer | null> {
     const fail = (why: string) => {
       console.warn(`Terrain: WebGPU unavailable (${why}); showing the static fallback.`);
@@ -90,11 +92,11 @@ export class TerrainRenderer {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) return fail('no adapter — GPU blocklisted or WebGPU disabled');
     const device = await adapter.requestDevice();
-    const context = canvas.getContext('webgpu');
-    if (!context) return fail('no webgpu canvas context');
+    const context = offscreen ? null : canvas.getContext('webgpu');
+    if (!offscreen && !context) return fail('no webgpu canvas context');
 
-    const format = navigator.gpu.getPreferredCanvasFormat();
-    context.configure({ device, format, alphaMode: 'opaque' });
+    const format: GPUTextureFormat = offscreen ? 'rgba8unorm' : navigator.gpu.getPreferredCanvasFormat();
+    context?.configure({ device, format, alphaMode: 'opaque' });
 
     device.addEventListener('uncapturederror', (e) => console.error('WebGPU:', (e as GPUUncapturedErrorEvent).error.message));
     const module = device.createShaderModule({ code: shaderSource });
@@ -153,8 +155,8 @@ export class TerrainRenderer {
   ray(ndcX: number, ndcY: number): { origin: [number, number, number]; dir: [number, number, number] } {
     const { eye, target, focal } = this.camera;
     const f = norm([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
-    const right = norm(cross([0, 1, 0], f));
-    const up = cross(f, right);
+    const right = norm(cross(f, [0, 0, 1]));
+    const up = cross(right, f);
     const aspect = this.canvas.width / this.canvas.height;
     const x = ndcX * aspect;
     const d: [number, number, number] = [
@@ -171,6 +173,7 @@ export class TerrainRenderer {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.color?.destroy();
     this.depth?.destroy();
+    this.target?.destroy();
     this.heightmap.destroy();
     this.device.destroy();
   }
@@ -184,6 +187,28 @@ export class TerrainRenderer {
     const size = [this.canvas.width, this.canvas.height];
     this.color = this.device.createTexture({ size, format: this.format, sampleCount: SAMPLES, usage: GPUTextureUsage.RENDER_ATTACHMENT });
     this.depth = this.device.createTexture({ size, format: 'depth24plus', sampleCount: SAMPLES, usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    if (!this.context) {
+      this.target?.destroy();
+      this.target = this.device.createTexture({ size, format: this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    }
+  }
+
+  /** Read the last off-screen frame back as ImageData (offscreen mode only). */
+  async capture(): Promise<ImageData> {
+    const tex = this.target;
+    if (!tex) throw new Error('capture() needs { offscreen: true }');
+    const { width, height } = tex;
+    const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+    const buf = this.device.createBuffer({ size: bytesPerRow * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const enc = this.device.createCommandEncoder();
+    enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow }, [width, height]);
+    this.device.queue.submit([enc.finish()]);
+    await buf.mapAsync(GPUMapMode.READ);
+    const src = new Uint8Array(buf.getMappedRange());
+    const out = new ImageData(width, height);
+    for (let y = 0; y < height; y++) out.data.set(src.subarray(y * bytesPerRow, y * bytesPerRow + width * 4), y * width * 4);
+    buf.destroy();
+    return out;
   }
 
   private render = (now: number) => {
@@ -192,12 +217,12 @@ export class TerrainRenderer {
     const elapsed = (now - this.start) / 1000;
     const { canvas, uniforms: u, camera, shape: s, pointer, brush } = this;
     const aspect = canvas.width / canvas.height;
-    u.set(multiply(perspective(2 * Math.atan(1 / camera.focal), aspect, 0.1, 300), lookAtFrom(camera)), 0);
+    u.set(multiply(perspective(2 * Math.atan(1 / camera.focal), aspect, 0.5, 5000), lookAtFrom(camera)), 0);
     u.set([...camera.eye, 1], 16);
     u.set([canvas.width, canvas.height, this.time, Math.min(1, elapsed / this.fadeIn)], 20);
     u.set([pointer.x, pointer.y, pointer.press, aspect], 24);
     u.set(packShape(s), 28);
-    u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 56);
+    u.set(brush ? [brush.x, brush.y, brush.radius, 1] : [0, 0, 0, 0], 56);
     this.device.queue.writeBuffer(this.buffer, 0, u);
 
     const encoder = this.device.createCommandEncoder();
@@ -205,7 +230,7 @@ export class TerrainRenderer {
       colorAttachments: [
         {
           view: this.color.createView(),
-          resolveTarget: this.context.getCurrentTexture().createView(),
+          resolveTarget: (this.context ? this.context.getCurrentTexture() : this.target!).createView(),
           loadOp: 'clear',
           storeOp: 'discard',
           clearValue: { r: 0, g: 0, b: 0, a: 1 },
@@ -218,7 +243,7 @@ export class TerrainRenderer {
     pass.draw(3);
     pass.setPipeline(this.mesh);
     pass.setBindGroup(0, this.meshBind);
-    pass.draw(GRID.x * GRID.z * 6);
+    pass.draw(GRID.x * GRID.y * 6);
     pass.end();
     this.device.queue.submit([encoder.finish()]);
   };
