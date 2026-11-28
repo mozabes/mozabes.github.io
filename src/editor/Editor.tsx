@@ -89,7 +89,11 @@ function EditorInner() {
       let doc: TerrainDoc = saved;
       try {
         const draft = localStorage.getItem(DRAFT_KEY);
-        if (draft) doc = JSON.parse(draft) as TerrainDoc;
+        if (draft) {
+          // Older drafts may lack newer fields; fill them from the defaults.
+          const d = JSON.parse(draft) as Partial<TerrainDoc>;
+          doc = { ...saved, ...d, version: 1, camera: { ...DEFAULT_DOC.camera, ...d.camera }, shape: { ...DEFAULT_DOC.shape, ...d.shape } };
+        }
       } catch {
         /* no draft */
       }
