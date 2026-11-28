@@ -37,7 +37,7 @@ export class TerrainRenderer {
   brush: { x: number; z: number; radius: number } | null = null;
   animate: boolean;
 
-  private uniforms = new Float32Array(44);
+  private uniforms = new Float32Array(52);
   private color: GPUTexture | null = null;
   private depth: GPUTexture | null = null;
   private frame = 0;
@@ -120,7 +120,7 @@ export class TerrainRenderer {
       multisample,
     });
 
-    const buffer = device.createBuffer({ size: 44 * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const buffer = device.createBuffer({ size: 52 * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const texture = device.createTexture({
       size: [HEIGHTMAP_SIZE, HEIGHTMAP_SIZE],
       format: 'r32float',
@@ -199,7 +199,9 @@ export class TerrainRenderer {
     u.set([s.hillX, s.hillZ, s.hillAmp, s.hillRx], 28);
     u.set([s.hillRz, s.summitAmp, s.climb, s.edgeBase], 32);
     u.set([s.edgeSlope, s.edgeFall, s.roll, s.band], 36);
-    u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 40);
+    u.set([s.tiltZ, s.bendX, s.bendXCenter, s.bendZ], 40);
+    u.set([s.bendZCenter, 0, 0, 0], 44);
+    u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 48);
     this.device.queue.writeBuffer(this.buffer, 0, u);
 
     const encoder = this.device.createCommandEncoder();

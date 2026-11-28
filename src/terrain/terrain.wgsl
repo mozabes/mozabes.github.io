@@ -23,6 +23,10 @@ struct Uniforms {
   shapeB: vec4f,
   /// edgeSlope, edgeFall, roll, band
   shapeC: vec4f,
+  /// tiltZ, bendX, bendXCenter, bendZ
+  shapeD: vec4f,
+  /// bendZCenter, unused ×3
+  shapeE: vec4f,
   /// editor brush ring: x, z, radius, visible (0/1)
   brush: vec4f,
 };
@@ -49,7 +53,10 @@ fn shapeHeight(x: f32, z: f32) -> f32 {
            + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
            + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
            + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
-  return hill + summit + u.shapeB.z * x + roll - u.shapeC.y * past * past;
+  let bx = (x - u.shapeD.z) / 10.0;
+  let bz = (z - u.shapeE.x) / 10.0;
+  let plane = u.shapeB.z * x + u.shapeD.x * z + u.shapeD.y * bx * bx + u.shapeD.w * bz * bz;
+  return hill + summit + plane + roll - u.shapeC.y * past * past;
 }
 
 fn hmLoad(i: i32, j: i32) -> f32 {

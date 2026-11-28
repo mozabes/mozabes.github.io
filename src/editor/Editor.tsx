@@ -29,7 +29,12 @@ const SHAPE_FIELDS: { key: keyof Shape; label: string; min: number; max: number;
   { key: 'hillRx', label: 'Hill width', min: 1, max: 30, step: 0.1 },
   { key: 'hillRz', label: 'Hill depth', min: 1, max: 30, step: 0.1 },
   { key: 'summitAmp', label: 'Rounded top', min: 0, max: 6, step: 0.05 },
-  { key: 'climb', label: 'Climb to the right', min: -0.5, max: 0.6, step: 0.005 },
+  { key: 'climb', label: 'Tilt left/right (climb to the right)', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'tiltZ', label: 'Tilt near/far (rise away)', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'bendX', label: 'Bend left–right (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
+  { key: 'bendXCenter', label: 'Bend left–right centre', min: -40, max: 60, step: 0.5 },
+  { key: 'bendZ', label: 'Bend near–far (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
+  { key: 'bendZCenter', label: 'Bend near–far centre', min: 0, max: 55, step: 0.5 },
   { key: 'edgeBase', label: 'Far edge distance', min: 5, max: 60, step: 0.5 },
   { key: 'edgeSlope', label: 'Far edge diagonal', min: -1, max: 1.5, step: 0.01 },
   { key: 'edgeFall', label: 'Far edge drop-off', min: 0, max: 0.6, step: 0.005 },
@@ -241,7 +246,7 @@ function EditorInner() {
       const right: Vec3 = [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
       const fwd: Vec3 = [-Math.sin(o.yaw), 0, -Math.cos(o.yaw)];
       // Grab-to-pan: the land follows the cursor.
-      const target: Vec3 = [d.target[0] - right[0] * dx * scale - fwd[0] * dy * scale, d.target[1], d.target[2] - right[2] * dx * scale - fwd[2] * dy * scale];
+      const target: Vec3 = [d.target[0] + right[0] * dx * scale + fwd[0] * dy * scale, d.target[1], d.target[2] + right[2] * dx * scale + fwd[2] * dy * scale];
       setCamera((c) => ({ ...c, target, eye: fromOrbit(target, o) }));
     } else if (hit) {
       stamp(hit[0], hit[1]);

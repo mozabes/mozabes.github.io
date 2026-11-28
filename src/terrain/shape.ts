@@ -26,6 +26,13 @@ export interface Shape {
   summitAmp: number;
   /** How steeply the land climbs to the right (height per unit x). */
   climb: number;
+  /** How steeply it rises away from the camera (height per unit z). */
+  tiltZ: number;
+  /** Curve of the whole plane across x / along z: + bowl, − dome (height at 10 units from centre). */
+  bendX: number;
+  bendXCenter: number;
+  bendZ: number;
+  bendZCenter: number;
   /** Where the far edge drops away: z = edgeBase + edgeSlope * x. */
   edgeBase: number;
   edgeSlope: number;
@@ -63,6 +70,11 @@ export const DEFAULT_DOC: TerrainDoc = {
     hillRz: 7.4,
     summitAmp: 0.9,
     climb: 0.13,
+    tiltZ: 0,
+    bendX: 0,
+    bendXCenter: 10,
+    bendZ: 0,
+    bendZCenter: 20,
     edgeBase: 29,
     edgeSlope: 0.3,
     edgeFall: 0.12,
@@ -84,7 +96,10 @@ export function shapeHeight(s: Shape, x: number, z: number, t = 0): number {
       0.45 * Math.sin(-0.14 * x + 0.27 * z + 1.3 - 0.2 * t) +
       0.28 * Math.sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t) +
       0.16 * Math.sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
-  return hill + summit + s.climb * x + roll - s.edgeFall * past * past;
+  const bx = (x - s.bendXCenter) / 10;
+  const bz = (z - s.bendZCenter) / 10;
+  const plane = s.climb * x + s.tiltZ * z + s.bendX * bx * bx + s.bendZ * bz * bz;
+  return hill + summit + plane + roll - s.edgeFall * past * past;
 }
 
 /** World (x, z) → fractional height-map texel coordinates. */
