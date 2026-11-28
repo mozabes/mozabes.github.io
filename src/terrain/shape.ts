@@ -42,6 +42,10 @@ export interface Shape {
   bendZCenter: number;
   /** Height between contour lines (smaller = denser). */
   band: number;
+  /** Colour comes from height: one full blue→purple→pink→yellow→green cycle per this many lines. */
+  colorCycle: number;
+  /** Where in the palette the lowest lines start (0..1). */
+  colorOffset: number;
 }
 
 export interface TerrainDoc {
@@ -80,6 +84,8 @@ export const DEFAULT_DOC: TerrainDoc = {
     bendZ: 0,
     bendZCenter: 20,
     band: 0.34,
+    colorCycle: 28,
+    colorOffset: 0,
   },
 };
 

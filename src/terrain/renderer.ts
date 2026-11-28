@@ -200,7 +200,7 @@ export class TerrainRenderer {
     u.set([s.hillRz, s.hillRound, s.folds, s.foldCount], 32);
     u.set([s.roll, s.dome, s.climb, s.band], 36);
     u.set([s.tiltZ, s.bendX, s.bendXCenter, s.bendZ], 40);
-    u.set([s.bendZCenter, 0, 0, 0], 44);
+    u.set([s.bendZCenter, s.colorCycle, s.colorOffset, 0], 44);
     u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 48);
     this.device.queue.writeBuffer(this.buffer, 0, u);
 

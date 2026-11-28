@@ -24,7 +24,7 @@ struct Uniforms {
   shapeC: vec4f,
   /// tiltZ, bendX, bendXCenter, bendZ
   shapeD: vec4f,
-  /// bendZCenter, unused ×3
+  /// bendZCenter, colorCycle, colorOffset, unused
   shapeE: vec4f,
   /// editor brush ring: x, z, radius, visible (0/1)
   brush: vec4f,
@@ -162,11 +162,12 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
   let core = 1.0 - smoothstep(0.35, 1.25, px);
   let glow = 0.45 * exp(-px * 0.45) + 0.18 * exp(-px * 0.1);
-  let legible = 1.0 - smoothstep(0.18, 0.45, w);  // fade lines too crowded to draw cleanly
-  let hue = 0.32 + (in.world.x + 20.0) * 0.013 - h * 0.01 + u.frame.z * 0.01;
-  let dist = distance(in.world, u.camPos.xyz);
-  let fade = exp(-max(dist - 24.0, 0.0) * 0.03);
-  var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * fade * legible;
+  // Where lines crowd closer than a few pixels, dim them a little so they don't shimmer.
+  let legible = mix(1.0, 0.45, smoothstep(0.2, 0.6, w));
+  // Topographic colouring: each line takes its colour from its height (its band index), so a line
+  // is one colour all the way round. No distance fade, so it reads the same zoomed in or out.
+  let hue = (round(band) + 0.5) / max(u.shapeE.y, 1.0) + u.shapeE.z;
+  var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * legible;
   // Editor brush ring.
   if (u.brush.w > 0.5) {
     let r = distance(in.world.xz, u.brush.xy);

@@ -41,6 +41,8 @@ const SHAPE_FIELDS: { key: keyof Shape; label: string; min: number; max: number;
   { key: 'bendZ', label: 'Bend near–far (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
   { key: 'bendZCenter', label: 'Bend near–far centre', min: 0, max: 55, step: 0.5 },
   { key: 'band', label: 'Line spacing', min: 0.06, max: 1, step: 0.01 },
+  { key: 'colorCycle', label: 'Lines per colour cycle', min: 3, max: 120, step: 1 },
+  { key: 'colorOffset', label: 'Colour cycle start', min: 0, max: 1, step: 0.01 },
 ];
 
 // ---------- camera orbit maths ----------
@@ -250,8 +252,9 @@ function EditorInner() {
       // Screen-right and screen-forward on the ground plane (the view's right is up × forward).
       const right: Vec3 = [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
       const fwd: Vec3 = [-Math.sin(o.yaw), 0, -Math.cos(o.yaw)];
-      // Grab-to-pan: the land follows the cursor.
-      const target: Vec3 = [d.target[0] + right[0] * dx * scale + fwd[0] * dy * scale, d.target[1], d.target[2] + right[2] * dx * scale + fwd[2] * dy * scale];
+      // Grab-to-pan: the land follows the cursor. Dragging right moves the camera left (-right);
+      // dragging down (dy > 0) moves it forward (+fwd), which slides the land down the screen.
+      const target: Vec3 = [d.target[0] - right[0] * dx * scale + fwd[0] * dy * scale, d.target[1], d.target[2] - right[2] * dx * scale + fwd[2] * dy * scale];
       setCamera((c) => ({ ...c, target, eye: fromOrbit(target, o) }));
     } else if (hit) {
       stamp(hit[0], hit[1]);
