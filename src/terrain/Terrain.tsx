@@ -8,7 +8,7 @@ interface TerrainProps {
 }
 
 /** Fraction of device pixels to render; the scene is soft, so this is cheap and invisible. */
-const RESOLUTION_SCALE = 0.6;
+const RESOLUTION_SCALE = 0.85;
 
 /**
  * Full-screen WebGPU raymarched terrain. Falls back to a static gradient (the parent's CSS)

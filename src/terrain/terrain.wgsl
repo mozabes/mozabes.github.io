@@ -1,8 +1,8 @@
-// Raymarched terrain seen side-on, drawn as glowing topographic contour lines on black: no
-// shaded surface, just the lines (bunching up toward the crest with perspective), each shifting
-// through the palette along its length, with a soft haze behind the ridge. The ridge silhouette
-// runs from ~20% up the left edge to ~80% up the right edge; the top-left stays empty night.
-// The pointer presses a soft dent into the land.
+// Raymarched terrain seen from above and in front, drawn as glowing topographic contour lines on
+// black: no shaded surface, just the lines, ringing the summit of a peak and running down its
+// slopes, each shifting through the palette along its length, with a soft haze behind. The far
+// side drops away so the top-left stays empty night.
+// The pointer presses a gentle dent into the land.
 
 struct Uniforms {
   resolution: vec2f,
@@ -64,38 +64,52 @@ fn fbm(p0: vec2f) -> f32 {
 
 // ---------- scene ----------
 
-const FOCAL: f32 = 1.6;   // ray z for a screen half-height of 1
-const RIDGE_Z: f32 = 14.0;
+const FOCAL: f32 = 1.7;
+
+// Camera up and in front of a hill, looking down at it so its contours read as rings.
+const CAM_POS: vec3f = vec3f(-1.5, 8.5, -13.0);
+const CAM_TARGET: vec3f = vec3f(2.5, 1.2, 8.0);
+
+struct Camera {
+  fw: vec3f,
+  right: vec3f,
+  up: vec3f,
+};
+
+fn camera() -> Camera {
+  let fw = normalize(CAM_TARGET - CAM_POS);
+  let right = normalize(cross(vec3f(0.0, 1.0, 0.0), fw));
+  return Camera(fw, right, cross(fw, right));
+}
 
 fn aspect() -> f32 {
   return u.resolution.x / u.resolution.y;
 }
 
-/// Ridge height (world y) at world x, chosen so the crest projects onto the target silhouette:
-/// 20% up the screen at the left edge, rising to 80% at the right.
-fn ridgeY(x: f32) -> f32 {
-  let screenX = x * FOCAL / RIDGE_Z;
-  let s = clamp(screenX / aspect() * 0.5 + 0.5, -0.5, 1.5);
-  let v = 0.2 + 0.6 * s;
-  return (v * 2.0 - 1.0) * RIDGE_Z / FOCAL;
+/// Where a world point lands on screen (-aspect..aspect, -1..1).
+fn project(p: vec3f) -> vec2f {
+  let c = camera();
+  let v = p - CAM_POS;
+  let z = max(dot(v, c.fw), 0.5);
+  return vec2f(dot(v, c.right), dot(v, c.up)) * FOCAL / z;
 }
 
-/// Soft dent under the pointer, measured where the point lands on screen so it always sits under
-/// the cursor regardless of depth.
+/// A gentle dent under the pointer, measured on screen so it always sits under the cursor.
 fn dent(p: vec3f) -> f32 {
-  let onScreen = p.xy * FOCAL / max(p.z, 0.5);
-  let d = onScreen - u.pointer;
-  return u.press * 1.4 * exp(-dot(d, d) / 0.035) * (p.z / RIDGE_Z);
+  let d = project(p) - u.pointer;
+  return u.press * 0.45 * exp(-dot(d, d) / 0.012);
 }
 
+/// The land: one main peak right of centre, a shoulder running down to the lower left, slow
+/// rolling undulation on top, and everything far behind dropping away so the sky stays clear.
 fn terrain(x: f32, z: f32) -> f32 {
-  let t = u.time * 0.05;
-  let base = ridgeY(x);
-  let front = max(0.0, RIDGE_Z - z) * 0.5;      // the visible face falls toward the camera
-  let back = max(0.0, z - RIDGE_Z) * 1.8;       // and drops away steeply behind the crest
-  let hills = (fbm(vec2f(x, z) * 0.13 + vec2f(t, -t * 0.6)) - 0.5) * 3.2;
-  let swell = sin(x * 0.16 + u.time * 0.22) * 0.4 + sin(z * 0.21 - u.time * 0.17) * 0.35;
-  return base - front - back + hills + swell;
+  let t = u.time * 0.04;
+  let peak = 5.2 * exp(-((x - 3.5) * (x - 3.5) / 34.0 + (z - 9.0) * (z - 9.0) / 26.0));
+  let shoulder = 2.4 * exp(-(z - 7.0) * (z - 7.0) / 20.0) * smoothstep(-18.0, 6.0, x);
+  let behind = 0.06 * max(0.0, z - 15.0) * max(0.0, z - 15.0);
+  let roll = (fbm(vec2f(x, z) * 0.12 + vec2f(t, -t * 0.7)) - 0.5) * 2.2;
+  let swell = sin(x * 0.17 + u.time * 0.2) * 0.25 + sin(z * 0.23 - u.time * 0.15) * 0.25;
+  return -1.6 + peak + shoulder + roll + swell - behind;
 }
 
 fn height(p: vec3f) -> f32 {
@@ -121,55 +135,55 @@ fn palette(s: f32) -> vec3f {
 fn fs(@builtin(position) frag: vec4f) -> @location(0) vec4f {
   let res = u.resolution;
   let uv = vec2f(frag.x - 0.5 * res.x, 0.5 * res.y - frag.y) / (0.5 * res.y);
-  let rd = normalize(vec3f(uv, FOCAL));
+  let cam = camera();
+  let rd = normalize(cam.fw * FOCAL + cam.right * uv.x + cam.up * uv.y);
 
   var t = 0.5;
   var hit = false;
-  for (var i = 0; i < 150; i++) {
-    let p = rd * t;
+  for (var i = 0; i < 160; i++) {
+    let p = CAM_POS + rd * t;
     let d = p.y - height(p);
-    if (d < 0.002 * t) {
+    if (d < 0.0015 * t) {
       hit = true;
       break;
     }
-    t += max(0.02, d * 0.42);
-    if (t > 70.0) {
+    t += max(0.015, d * 0.5);
+    if (t > 80.0) {
       break;
     }
   }
 
-  // Night sky, with a soft drifting haze hugging the right side of the ridge.
+  // Night sky with a soft drifting haze sitting just above the land on the right.
   var col = vec3f(0.010, 0.011, 0.016);
-  let crest = (ridgeY(uv.x * RIDGE_Z / FOCAL) * FOCAL / RIDGE_Z);
-  let above = uv.y - crest;
-  let mist = fbm(uv * vec2f(1.6, 3.0) + vec2f(u.time * 0.03, 0.0));
-  let haze = smoothstep(0.55, -0.05, above) * smoothstep(-0.1, 0.9, uv.x / aspect() + 0.3) * mist;
-  col += vec3f(0.11, 0.115, 0.13) * haze * 0.55;
+  let mist = fbm(uv * vec2f(1.4, 2.6) + vec2f(u.time * 0.025, 0.0));
+  let haze = smoothstep(0.85, 0.05, uv.y) * smoothstep(-0.2, 0.9, uv.x / aspect() + 0.25) * mist;
+  col += vec3f(0.10, 0.105, 0.12) * haze * 0.5;
 
-  // Derivatives need uniform control flow, so evaluate the contour field for every pixel.
-  let p = rd * t;
+  // Contour field, evaluated for every pixel (derivatives need uniform control flow).
+  let p = CAM_POS + rd * t;
   let h = terrain(p.x, p.z);
-  let band = h / 0.26;
-  let w = max(fwidth(band), 0.0008);
+  let band = h / 0.22;
+  let w = max(fwidth(band), 1e-4);              // band units per pixel
   let f = fract(band);
-  let dist = min(f, 1.0 - f) / w;               // distance to the nearest line, in pixels-ish
-  let core = 1.0 - smoothstep(0.35, 1.25, dist);
-  let glow = exp(-dist * 0.28) * 0.55;
-  // Colour runs along each line (mostly with x), drifting slowly over time.
-  let hue = p.x * 0.022 - band * 0.012 + u.time * 0.015;
+  let px = min(f, 1.0 - f) / w;                  // distance to the nearest line, in pixels
+  // A core at least ~1.6px wide with smooth edges, plus a wide soft glow.
+  let core = 1.0 - smoothstep(0.5, 1.6, px);
+  let glow = 0.55 * exp(-px * 0.35) + 0.25 * exp(-px * 0.08);
+  // Where lines crowd closer than ~3px they can't be drawn cleanly: fade them out.
+  let legible = 1.0 - smoothstep(0.18, 0.45, w);
+  let hue = p.x * 0.028 + p.z * 0.012 - band * 0.006 + u.time * 0.015;
   let tint = palette(hue);
 
   if (hit) {
-    // Lines fade into the distance and soften where they crowd together near the crest.
-    let fade = exp(-t * 0.038);
-    let crowd = clamp(1.0 / (w * 6.0), 0.25, 1.0);
-    var land = vec3f(0.006, 0.006, 0.010);
-    land += tint * (core * 1.15 + glow) * fade * crowd;
-    // A faint lift right at the crest so the ridge reads against the haze.
-    col = land + col * 0.25 * smoothstep(0.08, 0.0, -above);
+    let fade = exp(-max(t - 8.0, 0.0) * 0.04);
+    var land = vec3f(0.005, 0.005, 0.009);
+    land += tint * (core * 1.4 + glow) * fade * legible;
+    col = land + col * 0.2;
   }
 
   col *= 1.0 - 0.22 * dot(uv * 0.5, uv * 0.5);
-  col += (hash2(frag.xy + fract(u.time)) - 0.5) * 0.01;
+  // Soft tone-map so stacked glow saturates gracefully instead of clipping.
+  col = col / (1.0 + col * 0.35);
+  col += (hash2(frag.xy + fract(u.time)) - 0.5) * 0.008;
   return vec4f(col * u.reveal, 1.0);
 }

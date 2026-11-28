@@ -44,8 +44,16 @@ body {
   left: clamp(1.25rem, 4vw, 2.5rem);
 }
 
+/*
+ * The terrain leaves the top-left empty: roughly the left 45% of the width and the top 35% of the
+ * height. "Mike O'Brien" is ~6.2em wide, so 4vw makes it span about half that empty width (~25vw),
+ * and the 6.5vh cap keeps it to under a fifth of the empty height on short, wide screens.
+ */
 .landing-name h1 {
-  letter-spacing: -0.01em;
+  font-size: clamp(1.5rem, min(4vw, 6.5vh), 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .landing-links {
