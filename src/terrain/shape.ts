@@ -16,37 +16,70 @@ export interface CameraState {
 }
 
 export interface Shape {
-  /** The hill: centre, height and radii (world units). */
-  hillX: number;
-  hillZ: number;
-  hillAmp: number;
-  hillRx: number;
-  hillRz: number;
-  /** 0 = long gentle tails, 1 = rounded dome with a quicker falloff. */
-  hillRound: number;
-  /** Soft folds draping down the hill's flanks, like a blanket over a knee. */
-  folds: number;
-  /** How many folds go around the hill (whole number). */
-  foldCount: number;
-  /** Small rolling undulations everywhere. */
+  crestX: number;
+  crestZ: number;
+  crestAmp: number;
+  crestRx: number;
+  crestRz: number;
+  summitX: number;
+  summitZ: number;
+  summitAmp: number;
+  summitRx: number;
+  summitRz: number;
+  riseAmp: number;
+  riseX: number;
+  riseSoft: number;
+  faceSlope: number;
+  faceZ: number;
+  behindZ: number;
+  behindFall: number;
   roll: number;
-  /** The whole landscape curves away from the hill, so distance sinks out of view. */
-  dome: number;
-  /** Tilt left/right (height per unit x) and near/far (per unit z). */
+  base: number;
+  band: number;
   climb: number;
   tiltZ: number;
-  /** Curve of the whole plane across x / along z: + bowl, − dome (height at 10 units from centre). */
   bendX: number;
   bendXCenter: number;
   bendZ: number;
   bendZCenter: number;
-  /** Height between contour lines (smaller = denser). */
-  band: number;
-  /** Colour comes from height: one full blue→purple→pink→yellow→green cycle per this many lines. */
-  colorCycle: number;
-  /** Where in the palette the lowest lines start (0..1). */
-  colorOffset: number;
+  hueStart: number;
+  hueRate: number;
 }
+
+/**
+ * Shape fields in uniform order: the shader reads them as `u.shape[i / 4][i % 4]` (see SHAPE_* in
+ * terrain.wgsl). Labels and ranges drive the editor sliders.
+ */
+export const SHAPE_FIELDS: { key: keyof Shape; label: string; min: number; max: number; step: number }[] = [
+  { key: 'crestX', label: 'Crest x (left/right)', min: -40, max: 60, step: 0.5 },
+  { key: 'crestZ', label: 'Crest z (near/far)', min: 0, max: 55, step: 0.5 },
+  { key: 'crestAmp', label: 'Crest height', min: -4, max: 16, step: 0.1 },
+  { key: 'crestRx', label: 'Crest width', min: 2, max: 40, step: 0.1 },
+  { key: 'crestRz', label: 'Crest depth', min: 2, max: 40, step: 0.1 },
+  { key: 'summitX', label: 'Summit x', min: -40, max: 60, step: 0.5 },
+  { key: 'summitZ', label: 'Summit z', min: 0, max: 55, step: 0.5 },
+  { key: 'summitAmp', label: 'Summit height', min: -4, max: 10, step: 0.05 },
+  { key: 'summitRx', label: 'Summit width', min: 1, max: 30, step: 0.1 },
+  { key: 'summitRz', label: 'Summit depth', min: 1, max: 30, step: 0.1 },
+  { key: 'riseAmp', label: 'Left-to-right rise', min: -8, max: 12, step: 0.1 },
+  { key: 'riseX', label: 'Rise centre x', min: -40, max: 40, step: 0.5 },
+  { key: 'riseSoft', label: 'Rise softness', min: 1, max: 30, step: 0.5 },
+  { key: 'faceSlope', label: 'Face slope toward camera', min: -0.5, max: 1, step: 0.005 },
+  { key: 'faceZ', label: 'Face starts at z', min: 0, max: 55, step: 0.5 },
+  { key: 'behindZ', label: 'Drop-off starts at z', min: 5, max: 62, step: 0.5 },
+  { key: 'behindFall', label: 'Drop-off steepness', min: 0, max: 0.5, step: 0.005 },
+  { key: 'roll', label: 'Rolling waves', min: 0, max: 3, step: 0.05 },
+  { key: 'base', label: 'Overall height', min: -10, max: 10, step: 0.1 },
+  { key: 'band', label: 'Line spacing', min: 0.06, max: 1, step: 0.01 },
+  { key: 'climb', label: 'Tilt left/right', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'tiltZ', label: 'Tilt near/far', min: -0.6, max: 0.6, step: 0.005 },
+  { key: 'bendX', label: 'Bend left–right (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
+  { key: 'bendXCenter', label: 'Bend left–right centre', min: -40, max: 60, step: 0.5 },
+  { key: 'bendZ', label: 'Bend near–far (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
+  { key: 'bendZCenter', label: 'Bend near–far centre', min: 0, max: 55, step: 0.5 },
+  { key: 'hueStart', label: 'Colour start', min: 0, max: 1, step: 0.01 },
+  { key: 'hueRate', label: 'Colour change along x', min: 0, max: 0.1, step: 0.001 },
+];
 
 export interface TerrainDoc {
   version: 1;
@@ -65,44 +98,47 @@ export const HEIGHTMAP_SIZE = 256;
 
 export const DEFAULT_DOC: TerrainDoc = {
   version: 1,
-  camera: { eye: [-6, 15, -8], target: [6, 2, 24], focal: 1.9 },
+  camera: { eye: [0, 13.5, -2], target: [2, 3.6, 26], focal: 2 },
   shape: {
-    hillX: 18,
-    hillZ: 26,
-    hillAmp: 8,
-    hillRx: 17,
-    hillRz: 14,
-    hillRound: 0.6,
-    folds: 0.75,
-    foldCount: 4,
-    roll: 0.6,
-    dome: 0.006,
+    crestX: 6,
+    crestZ: 30,
+    crestAmp: 6,
+    crestRx: 16.12,
+    crestRz: 12.65,
+    summitX: 5,
+    summitZ: 28,
+    summitAmp: 1.3,
+    summitRx: 6.32,
+    summitRz: 5.1,
+    riseAmp: 3.2,
+    riseX: -6,
+    riseSoft: 7,
+    faceSlope: 0.16,
+    faceZ: 26,
+    behindZ: 38,
+    behindFall: 0.05,
+    roll: 1,
+    base: -0.6,
+    band: 0.2,
     climb: 0,
     tiltZ: 0,
     bendX: 0,
     bendXCenter: 10,
     bendZ: 0,
     bendZCenter: 20,
-    band: 0.34,
-    colorCycle: 28,
-    colorOffset: 0,
+    hueStart: 0.3,
+    hueRate: 0.024,
   },
 };
 
-/** Analytic terrain (no sculpting), matching shapeHeight() in terrain.wgsl. */
+/** Analytic terrain (no sculpting), matching shapeHeight() in terrain.wgsl (the f3ae496 shape). */
 export function shapeHeight(s: Shape, x: number, z: number, t = 0): number {
-  const dx = x - s.hillX;
-  const dz = z - s.hillZ;
-  const q = (dx / s.hillRx) ** 2 + (dz / s.hillRz) ** 2;
-  const hill = s.hillAmp * (s.hillRound * Math.exp(-q) + (1 - s.hillRound) / (1 + q));
-  const r = Math.hypot(dx, dz);
-  const theta = Math.atan2(dz, dx);
-  const ring = s.hillRx;
-  const folds =
-    s.folds *
-    Math.sin(theta * Math.round(s.foldCount) + r * 0.12 + 0.6) *
-    Math.exp(-((r - ring) ** 2) / (ring * ring * 0.55)) *
-    Math.min(1, Math.max(0, (r - ring * 0.35) / (ring * 0.5)));
+  const g = (dx: number, dz: number, rx: number, rz: number) => Math.exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
+  const crest = s.crestAmp * g(x - s.crestX, z - s.crestZ, s.crestRx, s.crestRz);
+  const summit = s.summitAmp * g(x - s.summitX, z - s.summitZ, s.summitRx, s.summitRz);
+  const rise = s.riseAmp / (1 + Math.exp(-(x - s.riseX) / s.riseSoft));
+  const face = -s.faceSlope * Math.max(0, s.faceZ - z);
+  const past = Math.max(0, z - s.behindZ);
   const roll =
     s.roll *
     (0.7 * Math.sin(0.19 * x + 0.11 * z + 0.3 * t) +
@@ -112,7 +148,12 @@ export function shapeHeight(s: Shape, x: number, z: number, t = 0): number {
   const bx = (x - s.bendXCenter) / 10;
   const bz = (z - s.bendZCenter) / 10;
   const plane = s.climb * x + s.tiltZ * z + s.bendX * bx * bx + s.bendZ * bz * bz;
-  return hill + folds + roll + plane - s.dome * (dx * dx + dz * dz);
+  return s.base + crest + summit + rise + face + roll + plane - s.behindFall * past * past;
+}
+
+/** Shape values packed in uniform order. */
+export function packShape(s: Shape): number[] {
+  return SHAPE_FIELDS.map((f) => s[f.key]);
 }
 
 /** World (x, z) → fractional height-map texel coordinates. */

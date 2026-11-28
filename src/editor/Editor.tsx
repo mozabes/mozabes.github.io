@@ -5,6 +5,7 @@ import {
   DEFAULT_DOC,
   EXTENT,
   HEIGHTMAP_SIZE,
+  SHAPE_FIELDS,
   decodeHeightmap,
   encodeHeightmap,
   loadTerrainDoc,
@@ -21,29 +22,7 @@ import './Editor.css';
 type Tool = 'orbit' | 'raise' | 'lower' | 'smooth';
 
 // Versioned: bump when the Shape model changes so old drafts don't override new defaults.
-const DRAFT_KEY = 'terrain-editor-draft-v2';
-
-const SHAPE_FIELDS: { key: keyof Shape; label: string; min: number; max: number; step: number }[] = [
-  { key: 'hillX', label: 'Hill x (left/right)', min: -40, max: 60, step: 0.5 },
-  { key: 'hillZ', label: 'Hill z (near/far)', min: 0, max: 55, step: 0.5 },
-  { key: 'hillAmp', label: 'Hill height', min: 0, max: 20, step: 0.1 },
-  { key: 'hillRx', label: 'Hill width', min: 2, max: 40, step: 0.1 },
-  { key: 'hillRz', label: 'Hill depth', min: 2, max: 40, step: 0.1 },
-  { key: 'hillRound', label: 'Hill top: gentle tails ↔ rounded dome', min: 0, max: 1, step: 0.01 },
-  { key: 'folds', label: 'Blanket folds', min: 0, max: 4, step: 0.05 },
-  { key: 'foldCount', label: 'Number of folds', min: 1, max: 12, step: 1 },
-  { key: 'roll', label: 'Rolling undulations', min: 0, max: 3, step: 0.05 },
-  { key: 'dome', label: 'Land curves away (dome)', min: 0, max: 0.03, step: 0.0005 },
-  { key: 'climb', label: 'Tilt left/right', min: -0.6, max: 0.6, step: 0.005 },
-  { key: 'tiltZ', label: 'Tilt near/far', min: -0.6, max: 0.6, step: 0.005 },
-  { key: 'bendX', label: 'Bend left–right (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
-  { key: 'bendXCenter', label: 'Bend left–right centre', min: -40, max: 60, step: 0.5 },
-  { key: 'bendZ', label: 'Bend near–far (+bowl / −dome)', min: -3, max: 3, step: 0.01 },
-  { key: 'bendZCenter', label: 'Bend near–far centre', min: 0, max: 55, step: 0.5 },
-  { key: 'band', label: 'Line spacing', min: 0.06, max: 1, step: 0.01 },
-  { key: 'colorCycle', label: 'Lines per colour cycle', min: 3, max: 120, step: 1 },
-  { key: 'colorOffset', label: 'Colour cycle start', min: 0, max: 1, step: 0.01 },
-];
+const DRAFT_KEY = 'terrain-editor-draft-v3';
 
 // ---------- camera orbit maths ----------
 

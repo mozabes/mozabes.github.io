@@ -1,6 +1,6 @@
 import shaderBody from './terrain.wgsl?raw';
 import { lookAt, multiply, perspective } from './camera';
-import { EXTENT, GRID, HEIGHTMAP_SIZE, type CameraState, type Shape } from './shape';
+import { EXTENT, GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
 
 /** Device pixels to render, capped; 4× MSAA on top keeps edges clean. */
 const MAX_DPR = 2;
@@ -37,7 +37,7 @@ export class TerrainRenderer {
   brush: { x: number; z: number; radius: number } | null = null;
   animate: boolean;
 
-  private uniforms = new Float32Array(52);
+  private uniforms = new Float32Array(60);
   private color: GPUTexture | null = null;
   private depth: GPUTexture | null = null;
   private frame = 0;
@@ -120,7 +120,7 @@ export class TerrainRenderer {
       multisample,
     });
 
-    const buffer = device.createBuffer({ size: 52 * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const buffer = device.createBuffer({ size: 60 * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const texture = device.createTexture({
       size: [HEIGHTMAP_SIZE, HEIGHTMAP_SIZE],
       format: 'r32float',
@@ -196,12 +196,8 @@ export class TerrainRenderer {
     u.set([...camera.eye, 1], 16);
     u.set([canvas.width, canvas.height, this.time, Math.min(1, elapsed / this.fadeIn)], 20);
     u.set([pointer.x, pointer.y, pointer.press, aspect], 24);
-    u.set([s.hillX, s.hillZ, s.hillAmp, s.hillRx], 28);
-    u.set([s.hillRz, s.hillRound, s.folds, s.foldCount], 32);
-    u.set([s.roll, s.dome, s.climb, s.band], 36);
-    u.set([s.tiltZ, s.bendX, s.bendXCenter, s.bendZ], 40);
-    u.set([s.bendZCenter, s.colorCycle, s.colorOffset, 0], 44);
-    u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 48);
+    u.set(packShape(s), 28);
+    u.set(brush ? [brush.x, brush.z, brush.radius, 1] : [0, 0, 0, 0], 56);
     this.device.queue.writeBuffer(this.buffer, 0, u);
 
     const encoder = this.device.createCommandEncoder();

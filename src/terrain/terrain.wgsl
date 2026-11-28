@@ -1,5 +1,5 @@
-// A big rounded hill with softer undulations (a knee under a blanket), seen from above and in front,
-// drawn as glowing topographic contour lines on black. Colour runs along each line.
+// A broad rolling landmass (the f3ae496 shape, after keyframe 4) drawn as glowing topographic contour
+// lines on black, colour running along each line.
 //
 // Shape parameters and the sculpted height map come from public/terrain.json (made in /editor).
 // Mesh/height-map constants (X_MIN…, GRID_X…, HEIGHTMAP_SIZE) are prepended from shape.ts.
@@ -16,16 +16,8 @@ struct Uniforms {
   frame: vec4f,
   /// pointer in NDC (x, y), press (0..1), aspect
   pointer: vec4f,
-  /// hillX, hillZ, hillAmp, hillRx
-  shapeA: vec4f,
-  /// hillRz, hillRound, folds, foldCount
-  shapeB: vec4f,
-  /// roll, dome, climb, band
-  shapeC: vec4f,
-  /// tiltZ, bendX, bendXCenter, bendZ
-  shapeD: vec4f,
-  /// bendZCenter, colorCycle, colorOffset, unused
-  shapeE: vec4f,
+  /// Shape values in SHAPE_FIELDS order (shape.ts).
+  shape: array<vec4f, 7>,
   /// editor brush ring: x, z, radius, visible (0/1)
   brush: vec4f,
 };
@@ -40,30 +32,56 @@ fn gauss(dx: f32, dz: f32, rx: f32, rz: f32) -> f32 {
   return exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
 }
 
-/// The analytic land. Mirrors shapeHeight() in shape.ts: a knee under a blanket — one big rounded
-/// hill, soft folds down its flanks, small rolling undulations, and the whole landscape curving
-/// gently away from the hill so the distance sinks out of view.
+const S_CRESTX: u32 = 0u;
+const S_CRESTZ: u32 = 1u;
+const S_CRESTAMP: u32 = 2u;
+const S_CRESTRX: u32 = 3u;
+const S_CRESTRZ: u32 = 4u;
+const S_SUMMITX: u32 = 5u;
+const S_SUMMITZ: u32 = 6u;
+const S_SUMMITAMP: u32 = 7u;
+const S_SUMMITRX: u32 = 8u;
+const S_SUMMITRZ: u32 = 9u;
+const S_RISEAMP: u32 = 10u;
+const S_RISEX: u32 = 11u;
+const S_RISESOFT: u32 = 12u;
+const S_FACESLOPE: u32 = 13u;
+const S_FACEZ: u32 = 14u;
+const S_BEHINDZ: u32 = 15u;
+const S_BEHINDFALL: u32 = 16u;
+const S_ROLL: u32 = 17u;
+const S_BASE: u32 = 18u;
+const S_BAND: u32 = 19u;
+const S_CLIMB: u32 = 20u;
+const S_TILTZ: u32 = 21u;
+const S_BENDX: u32 = 22u;
+const S_BENDXCENTER: u32 = 23u;
+const S_BENDZ: u32 = 24u;
+const S_BENDZCENTER: u32 = 25u;
+const S_HUESTART: u32 = 26u;
+const S_HUERATE: u32 = 27u;
+
+fn sv(i: u32) -> f32 {
+  return u.shape[i / 4u][i % 4u];
+}
+
+/// The analytic land (the f3ae496 shape). Mirrors shapeHeight() in shape.ts.
 fn shapeHeight(x: f32, z: f32) -> f32 {
   let t = u.frame.z;
-  let dx = x - u.shapeA.x;
-  let dz = z - u.shapeA.y;
-  let q = (dx / u.shapeA.w) * (dx / u.shapeA.w) + (dz / u.shapeB.x) * (dz / u.shapeB.x);
-  let hill = u.shapeA.z * (u.shapeB.y * exp(-q) + (1.0 - u.shapeB.y) / (1.0 + q));
-  let r = sqrt(dx * dx + dz * dz);
-  let theta = atan2(dz, dx);
-  let ring = u.shapeA.w;
-  let folds = u.shapeB.z * sin(theta * round(u.shapeB.w) + r * 0.12 + 0.6)
-            * exp(-((r - ring) * (r - ring)) / (ring * ring * 0.55))
-            * clamp((r - ring * 0.35) / (ring * 0.5), 0.0, 1.0);
+  let crest = sv(S_CRESTAMP) * gauss(x - sv(S_CRESTX), z - sv(S_CRESTZ), sv(S_CRESTRX), sv(S_CRESTRZ));
+  let summit = sv(S_SUMMITAMP) * gauss(x - sv(S_SUMMITX), z - sv(S_SUMMITZ), sv(S_SUMMITRX), sv(S_SUMMITRZ));
+  let rise = sv(S_RISEAMP) / (1.0 + exp(-(x - sv(S_RISEX)) / sv(S_RISESOFT)));
+  let face = -sv(S_FACESLOPE) * max(0.0, sv(S_FACEZ) - z);
+  let past = max(0.0, z - sv(S_BEHINDZ));
   // Smooth layered waves (no grid-based noise: its creases show up as stray lines in contours).
-  let roll = u.shapeC.x * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
+  let roll = sv(S_ROLL) * (0.70 * sin(0.19 * x + 0.11 * z + 0.30 * t)
            + 0.45 * sin(-0.14 * x + 0.27 * z + 1.3 - 0.20 * t)
            + 0.28 * sin(0.33 * x - 0.09 * z + 2.1 + 0.25 * t)
            + 0.16 * sin(0.47 * x + 0.41 * z + 0.7 + 0.15 * t));
-  let bx = (x - u.shapeD.z) / 10.0;
-  let bz = (z - u.shapeE.x) / 10.0;
-  let plane = u.shapeC.z * x + u.shapeD.x * z + u.shapeD.y * bx * bx + u.shapeD.w * bz * bz;
-  return hill + folds + roll + plane - u.shapeC.y * (dx * dx + dz * dz);
+  let bx = (x - sv(S_BENDXCENTER)) / 10.0;
+  let bz = (z - sv(S_BENDZCENTER)) / 10.0;
+  let plane = sv(S_CLIMB) * x + sv(S_TILTZ) * z + sv(S_BENDX) * bx * bx + sv(S_BENDZ) * bz * bz;
+  return sv(S_BASE) + crest + summit + rise + face + roll + plane - sv(S_BEHINDFALL) * past * past;
 }
 
 fn hmLoad(i: i32, j: i32) -> f32 {
@@ -156,7 +174,7 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
 @fragment
 fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let h = terrain(in.world.x, in.world.z) - in.dent;
-  let band = h / u.shapeC.w;
+  let band = h / sv(S_BAND);
   let w = max(fwidth(band), 1e-4);               // band units per pixel
   let f = fract(band);
   let px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
@@ -164,9 +182,8 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let glow = 0.45 * exp(-px * 0.45) + 0.18 * exp(-px * 0.1);
   // Where lines crowd closer than a few pixels, dim them a little so they don't shimmer.
   let legible = mix(1.0, 0.45, smoothstep(0.2, 0.6, w));
-  // Topographic colouring: each line takes its colour from its height (its band index), so a line
-  // is one colour all the way round. No distance fade, so it reads the same zoomed in or out.
-  let hue = (round(band) + 0.5) / max(u.shapeE.y, 1.0) + u.shapeE.z;
+  // Colour runs along each line (with x), as in the keyframe. No distance fade.
+  let hue = sv(S_HUESTART) + (in.world.x + 20.0) * sv(S_HUERATE) - h * 0.012 + u.frame.z * 0.01;
   var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.4 + glow) * legible;
   // Editor brush ring.
   if (u.brush.w > 0.5) {
