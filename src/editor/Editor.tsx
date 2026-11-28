@@ -233,13 +233,15 @@ function EditorInner() {
     const dy = e.clientY - d.y;
     if (d.mode === 'orbit') {
       const pitch = Math.min(1.5, Math.max(-0.2, d.orbit.pitch + dy * 0.005));
-      setCamera((c) => ({ ...c, eye: fromOrbit(c.target, { ...d.orbit, yaw: d.orbit.yaw - dx * 0.005, pitch }) }));
+      setCamera((c) => ({ ...c, eye: fromOrbit(c.target, { ...d.orbit, yaw: d.orbit.yaw + dx * 0.005, pitch }) }));
     } else if (d.mode === 'pan') {
       const o = d.orbit;
       const scale = o.dist * 0.0015;
-      const right: Vec3 = [Math.cos(o.yaw), 0, -Math.sin(o.yaw)];
+      // Screen-right and screen-forward on the ground plane (the view's right is up × forward).
+      const right: Vec3 = [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
       const fwd: Vec3 = [-Math.sin(o.yaw), 0, -Math.cos(o.yaw)];
-      const target: Vec3 = [d.target[0] - right[0] * dx * scale + fwd[0] * dy * scale, d.target[1], d.target[2] - right[2] * dx * scale + fwd[2] * dy * scale];
+      // Grab-to-pan: the land follows the cursor.
+      const target: Vec3 = [d.target[0] - right[0] * dx * scale - fwd[0] * dy * scale, d.target[1], d.target[2] - right[2] * dx * scale - fwd[2] * dy * scale];
       setCamera((c) => ({ ...c, target, eye: fromOrbit(target, o) }));
     } else if (hit) {
       stamp(hit[0], hit[1]);
