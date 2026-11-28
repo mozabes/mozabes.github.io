@@ -10,6 +10,7 @@
   font-family: var(--ygg-font-sans);
   font-weight: 800;
   letter-spacing: -0.035em;
+  text-rendering: geometricPrecision;
 }
 
 .intro-measure {
@@ -24,20 +25,13 @@
   fill: #fff;
 }
 
-.intro-o-ring {
-  fill: none;
-  stroke: url(#intro-o-stroke);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.85;
-}
-
 .intro-word {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.intro-zoom {
+/* Transforms written in screen pixels (see about() in Intro.tsx). */
+.intro-abs {
   transform-box: view-box;
-  will-change: transform;
+  transform-origin: 0 0;
 }

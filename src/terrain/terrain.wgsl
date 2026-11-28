@@ -149,12 +149,12 @@ fn terrain(x: f32, y: f32) -> f32 {
   return shapeHeight(x, y) + sculpt(x, y);
 }
 
-/// A soft spectrum: hue 0 red, 0.33 green, 0.66 blue, wrapping.
+/// A pastel spectrum: hue 0 red, 0.33 green, 0.66 blue, wrapping. The mix toward white sets how pastel.
 fn palette(h: f32) -> vec3f {
   let k = fract(h) * 6.0;
   let rgb = clamp(abs(fract(vec3f(k / 6.0) + vec3f(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, vec3f(0.0), vec3f(1.0));
   let c = rgb * rgb * (3.0 - 2.0 * rgb);
-  return mix(vec3f(1.0), c, 0.78);
+  return mix(vec3f(1.0), c, 0.68);
 }
 
 fn hash2(p: vec2f) -> f32 {

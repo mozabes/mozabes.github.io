@@ -8,21 +8,35 @@ interface IntroProps {
 
 /** Timing, in ms. Tuned by eye; tweak freely. */
 const T = {
-  wordIn: 420,
+  wordIn: 950,
   // Hi! · (beat) · I'm · Mike · O · 'Brien — a beat after "Hi!", then quick little steps.
   stagger: [0, 650, 800, 950, 1100],
-  hold: 550,
+  hold: 350,
+  // Words leave one at a time (Hi!, I'm, Mike, 'Brien), then the O carries us through.
+  leave: 650,
+  leaveStagger: 80,
   zoom: 1300,
 };
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EASE_IN = 'cubic-bezier(0.7, 0, 0.84, 0)';
 
-/** Keyframes every word enters with. */
-const ENTER: Keyframe[] = [
-  { opacity: 0, transform: 'translateY(0.12em) scale(0.86)' },
-  { opacity: 1, transform: 'translateY(0) scale(1)' },
-];
+/** An underdamped spring (about 15% overshoot, settled by the end) as a CSS linear() easing. */
+const SPRING = (() => {
+  const w = 13;
+  const z = 0.52;
+  const wd = w * Math.sqrt(1 - z * z);
+  const pts: string[] = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60;
+    const y = i === 60 ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+    pts.push(y.toFixed(4));
+  }
+  return `linear(${pts.join(', ')})`;
+})();
+
+/** Scale by `s` about (cx, cy), optionally shifted down by dy. For elements with origin 0 0. */
+const about = (cx: number, cy: number, s: number, dy = 0) => `translate(${cx}px, ${cy + dy}px) scale(${s}) translate(${-cx}px, ${-cy}px)`;
 
 interface Layout {
   w: number;
@@ -31,11 +45,60 @@ interface Layout {
   left: number;
   lines: [number, number, number];
   mikeX: number;
-  oCx: number;
-  oCy: number;
-  oRx: number;
-  oRy: number;
   brienX: number;
+  /** Centre of the O's counter (its hole), where everything flies through. */
+  cx: number;
+  cy: number;
+  /** The window: halfway into the O's stroke, so the white O always covers its edge. */
+  rx: number;
+  ry: number;
+}
+
+/**
+ * Find the O's ink from real pixels: draw it on a canvas and scan the middle row and column for
+ * the outer and inner (counter) edges. Returns them relative to the pen position on the baseline.
+ */
+function measureO(font: string, size: number) {
+  const k = 4; // supersample
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  ctx.font = font;
+  const m = ctx.measureText('O');
+  const pad = size * 0.2;
+  const W = Math.ceil((m.actualBoundingBoxLeft + m.actualBoundingBoxRight + pad * 2) * k);
+  const H = Math.ceil((m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + pad * 2) * k);
+  ctx.canvas.width = W;
+  ctx.canvas.height = H;
+  ctx.scale(k, k);
+  ctx.font = font;
+  ctx.fillStyle = '#fff';
+  const penX = pad + m.actualBoundingBoxLeft;
+  const baseY = pad + m.actualBoundingBoxAscent;
+  ctx.fillText('O', penX, baseY);
+  const data = ctx.getImageData(0, 0, W, H).data;
+  const ink = (x: number, y: number) => data[(y * W + x) * 4 + 3] > 127;
+  // Outer box from the metrics; scan through its middle.
+  const outerL = penX - m.actualBoundingBoxLeft;
+  const outerR = penX + m.actualBoundingBoxRight;
+  const outerT = baseY - m.actualBoundingBoxAscent;
+  const outerB = baseY + m.actualBoundingBoxDescent;
+  const row = Math.round(((outerT + outerB) / 2) * k);
+  const col = Math.round(((outerL + outerR) / 2) * k);
+  const scan = (from: number, to: number, at: (i: number) => boolean) => {
+    const step = from < to ? 1 : -1;
+    let i = from;
+    while (i !== to && !at(i)) i += step; // to the outer edge
+    while (i !== to && at(i)) i += step; // through the stroke to the counter
+    return i / k;
+  };
+  const innerL = scan(0, W - 1, (x) => ink(x, row));
+  const innerR = scan(W - 1, 0, (x) => ink(x, row));
+  const innerT = scan(0, H - 1, (y) => ink(col, y));
+  const innerB = scan(H - 1, 0, (y) => ink(col, y));
+  const cx = (innerL + innerR) / 2 - penX;
+  const cy = (innerT + innerB) / 2 - baseY;
+  const rx = ((innerR - innerL) / 2 + (outerR - outerL) / 2) / 2;
+  const ry = ((innerB - innerT) / 2 + (outerB - outerT) / 2) / 2;
+  return { cx, cy, rx, ry };
 }
 
 /**
@@ -47,10 +110,12 @@ interface Layout {
 export function Intro({ onDone }: IntroProps) {
   const svg = useRef<SVGSVGElement>(null);
   const measure = useRef<SVGGElement>(null);
-  const textZoom = useRef<SVGGElement>(null);
-  const maskZoom = useRef<SVGGElement>(null);
   const words = useRef<(SVGElement | null)[]>([]);
-  const hole = useRef<SVGEllipseElement>(null);
+  const flyRefs = useRef<(SVGGElement | null)[]>([]);
+  const oEnterRef = useRef<SVGGElement>(null);
+  const oFlyRef = useRef<SVGGElement>(null);
+  const holeEnterRef = useRef<SVGGElement>(null);
+  const holeFlyRef = useRef<SVGGElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const finished = useRef(false);
 
@@ -68,15 +133,12 @@ export function Intro({ onDone }: IntroProps) {
       const [hi, im, mike, o, brien] = texts.map((t) => t.getBBox().width);
       const space = size * 0.24;
 
-      // getBBox() on text is the font's line box, not the ink, so size the O from the font: a bold
-      // sans O is ~0.74em tall (cap height plus overshoot) with ~0.03em side bearing each side.
-      const oRy = size * 0.37;
-      const oRx = (o - size * 0.06) / 2;
-
       const widths = [hi, im + space + mike, o + brien];
       const left = (w - Math.max(...widths)) / 2;
       const lineGap = size * 0.98;
       const lines: [number, number, number] = [h / 2 - lineGap * 0.62, h / 2 + lineGap * 0.38, h / 2 + lineGap * 1.38];
+      const cs = getComputedStyle(texts[3]);
+      const ring = measureO(`${cs.fontWeight} ${size}px ${cs.fontFamily}`, size);
 
       setLayout({
         w,
@@ -85,11 +147,11 @@ export function Intro({ onDone }: IntroProps) {
         left,
         lines,
         mikeX: left + im + space,
-        oCx: left + size * 0.03 + oRx,
-        oCy: lines[2] - oRy,
-        oRx,
-        oRy,
         brienX: left + o,
+        cx: left + ring.cx,
+        cy: lines[2] + ring.cy,
+        rx: ring.rx,
+        ry: ring.ry,
       });
     });
     return () => {
@@ -112,47 +174,88 @@ export function Intro({ onDone }: IntroProps) {
       return () => a?.cancel();
     }
 
-    // Words in, one at a time. The O's window enters with its word.
+    const { cx, cy, size } = layout;
+    const fade = (el: Element, delay: number) =>
+      anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, easing: EASE_OUT, fill: 'both' }));
+
+    // Words in, one at a time, on a spring. Each word pops up about its own centre.
     words.current.forEach((el, i) => {
-      if (el) anims.push(el.animate(ENTER, { duration: T.wordIn, delay: T.stagger[i], easing: EASE_OUT, fill: 'both' }));
+      if (!el) return;
+      const enter = [{ transform: `translateY(${size * 0.3}px) scale(0.55)` }, { transform: 'translateY(0) scale(1)' }];
+      anims.push(el.animate(enter, { duration: T.wordIn, delay: T.stagger[i], easing: SPRING, fill: 'both' }));
+      fade(el, T.stagger[i]);
     });
-    if (hole.current) {
-      anims.push(hole.current.animate(ENTER, { duration: T.wordIn, delay: T.stagger[3], easing: EASE_OUT, fill: 'both' }));
+    // The O and its window share one transform about the counter's centre, so they never drift.
+    const oEnter = [{ transform: about(cx, cy, 0.55, size * 0.3) }, { transform: about(cx, cy, 1) }];
+    for (const el of [oEnterRef.current, holeEnterRef.current]) {
+      if (!el) continue;
+      anims.push(el.animate(oEnter, { duration: T.wordIn, delay: T.stagger[3], easing: SPRING, fill: 'both' }));
+      fade(el, T.stagger[3]);
     }
 
-    // Then fly through the O: scale both the white type and the mask around the O's centre until
-    // the window covers the screen. The white type fades as it rushes past.
-    const zoomAt = T.stagger[T.stagger.length - 1] + T.wordIn + T.hold;
-    const scale = Math.ceil((Math.hypot(layout.w, layout.h) / Math.min(layout.oRx, layout.oRy)) * 1.1);
-    const zoomFrames = [{ transform: 'scale(1)' }, { transform: `scale(${scale})` }];
-    const zoomTiming: KeyframeAnimationOptions = { duration: T.zoom, delay: zoomAt, easing: EASE_IN, fill: 'forwards' };
-    const z1 = maskZoom.current?.animate(zoomFrames, zoomTiming);
-    const z2 = textZoom.current?.animate(
-      [
-        { transform: 'scale(1)', opacity: 1 },
-        { transform: `scale(${scale * 0.06})`, opacity: 0, offset: 0.45 },
-        { transform: `scale(${scale})`, opacity: 0 },
-      ],
-      zoomTiming,
-    );
-    for (const z of [z1, z2]) if (z) anims.push(z);
-    if (z1) z1.onfinish = finish;
+    // Then leave: Hi!, I'm, Mike, 'Brien rush past the camera one after another, through the O.
+    const leaveAt = T.stagger[T.stagger.length - 1] + T.wordIn * 0.7 + T.hold;
+    [0, 1, 2, 4].forEach((i, k) => {
+      const el = flyRefs.current[i];
+      if (!el) return;
+      anims.push(
+        el.animate(
+          [
+            { transform: about(cx, cy, 1), opacity: 1 },
+            { transform: about(cx, cy, 7), opacity: 0 },
+          ],
+          { duration: T.leave, delay: leaveAt + k * T.leaveStagger, easing: EASE_IN, fill: 'forwards' },
+        ),
+      );
+    });
 
-    const skip = () => anims.forEach((a) => a.finish());
+    // Last, the O: it and its window grow together until the window covers the screen.
+    const zoomAt = leaveAt + 4 * T.leaveStagger + 60;
+    const scale = Math.ceil((Math.hypot(layout.w, layout.h) / Math.min(layout.rx, layout.ry)) * 1.15);
+    // Driven from one rAF loop that writes both transforms in the same frame: as separate
+    // animations the mask and the O could land on different frames, and at this scale a frame's
+    // difference shows the hole sliding off the letter. The scale grows geometrically, which reads
+    // as flying forward at a steadily increasing speed.
+    let zoomRaf = 0;
+    let zoomStart = 0;
+    const setZoom = (p: number) => {
+      const t = about(cx, cy, Math.pow(scale, p * p));
+      holeFlyRef.current?.style.setProperty('transform', t);
+      oFlyRef.current?.style.setProperty('transform', t);
+    };
+    const zoomTick = (now: number) => {
+      if (!zoomStart) zoomStart = now;
+      const p = Math.min(1, (now - zoomStart) / T.zoom);
+      setZoom(p);
+      if (p < 1) zoomRaf = requestAnimationFrame(zoomTick);
+      else finish();
+    };
+    const zoomTimer = window.setTimeout(() => (zoomRaf = requestAnimationFrame(zoomTick)), zoomAt);
+
+    const skip = () => {
+      anims.forEach((a) => a.finish());
+      clearTimeout(zoomTimer);
+      cancelAnimationFrame(zoomRaf);
+      setZoom(1);
+      finish();
+    };
     window.addEventListener('pointerdown', skip);
     window.addEventListener('keydown', skip);
     return () => {
       window.removeEventListener('pointerdown', skip);
       window.removeEventListener('keydown', skip);
       anims.forEach((a) => a.cancel());
+      clearTimeout(zoomTimer);
+      cancelAnimationFrame(zoomRaf);
     };
   }, [layout, onDone]);
 
   const set = (i: number) => (el: SVGElement | null) => {
     words.current[i] = el;
   };
-
-  const origin = layout ? { transformOrigin: `${layout.oCx}px ${layout.oCy}px` } : undefined;
+  const fly = (i: number) => (el: SVGGElement | null) => {
+    flyRefs.current[i] = el;
+  };
 
   return (
     <svg ref={svg} className="intro" width="100%" height="100%" role="img" aria-label="Hi! I'm Mike O'Brien">
@@ -169,36 +272,45 @@ export function Intro({ onDone }: IntroProps) {
           <defs>
             <mask id="intro-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={layout.w} height={layout.h}>
               <rect width={layout.w} height={layout.h} fill="white" />
-              <g ref={maskZoom} className="intro-zoom" style={origin}>
-                <ellipse ref={hole} className="intro-word" cx={layout.oCx} cy={layout.oCy} rx={layout.oRx} ry={layout.oRy} fill="black" />
+              <g ref={holeFlyRef} className="intro-abs">
+                <g ref={holeEnterRef} className="intro-abs">
+                  <ellipse cx={layout.cx} cy={layout.cy} rx={layout.rx} ry={layout.ry} fill="black" />
+                </g>
               </g>
             </mask>
-            <linearGradient id="intro-o-stroke" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#3a8fff" />
-              <stop offset="0.25" stopColor="#9e5cff" />
-              <stop offset="0.5" stopColor="#ff57b3" />
-              <stop offset="0.75" stopColor="#ffd651" />
-              <stop offset="1" stopColor="#6bff8c" />
-            </linearGradient>
           </defs>
 
           <rect width={layout.w} height={layout.h} className="intro-veil" mask="url(#intro-mask)" />
 
-          <g ref={textZoom} className="intro-zoom intro-type" style={origin} fontSize={layout.size}>
-            <text ref={set(0)} className="intro-word" x={layout.left} y={layout.lines[0]}>
-              Hi!
-            </text>
-            <text ref={set(1)} className="intro-word" x={layout.left} y={layout.lines[1]}>
-              I’m
-            </text>
-            <text ref={set(2)} className="intro-word" x={layout.mikeX} y={layout.lines[1]}>
-              Mike
-            </text>
-            {/* A hairline of the palette around the O's window; the window itself is in the mask. */}
-            <ellipse ref={set(3)} className="intro-word intro-o-ring" cx={layout.oCx} cy={layout.oCy} rx={layout.oRx} ry={layout.oRy} />
-            <text ref={set(4)} className="intro-word" x={layout.brienX} y={layout.lines[2]}>
-              ’Brien
-            </text>
+          <g className="intro-type" fontSize={layout.size}>
+            <g ref={fly(0)} className="intro-abs">
+              <text ref={set(0)} className="intro-word" x={layout.left} y={layout.lines[0]}>
+                Hi!
+              </text>
+            </g>
+            <g ref={fly(1)} className="intro-abs">
+              <text ref={set(1)} className="intro-word" x={layout.left} y={layout.lines[1]}>
+                I’m
+              </text>
+            </g>
+            <g ref={fly(2)} className="intro-abs">
+              <text ref={set(2)} className="intro-word" x={layout.mikeX} y={layout.lines[1]}>
+                Mike
+              </text>
+            </g>
+            <g ref={fly(4)} className="intro-abs">
+              <text ref={set(4)} className="intro-word" x={layout.brienX} y={layout.lines[2]}>
+                ’Brien
+              </text>
+            </g>
+            {/* The white O; its counter is the window cut in the mask above. */}
+            <g ref={oFlyRef} className="intro-abs">
+              <g ref={oEnterRef} className="intro-abs">
+                <text x={layout.left} y={layout.lines[2]}>
+                  O
+                </text>
+              </g>
+            </g>
           </g>
         </>
       )}
