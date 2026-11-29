@@ -1,6 +1,7 @@
 import shaderBody from './terrain.wgsl?raw';
 import { lookAt, multiply, perspective } from './camera';
 import { GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
+import { GLTerrainRenderer } from './renderer-gl';
 
 /** Device pixels to render, capped; 4× MSAA on top keeps edges clean. */
 const MAX_DPR = 2;
@@ -23,13 +24,50 @@ export interface RendererOptions {
    * capture()). Dev-only: headless Chromium can't present a WebGPU canvas but can render off-screen.
    */
   offscreen?: boolean;
+  /**
+   * Which GPU API to draw with. 'auto' (the default) uses WebGPU and falls back to WebGL2. Add
+   * ?renderer=webgl (or webgpu) to the page URL to force one.
+   */
+  backend?: 'auto' | 'webgpu' | 'webgl';
+}
+
+/** What both renderers (WebGPU here, WebGL2 in renderer-gl.ts) offer their callers. */
+export interface Renderer {
+  readonly backend: 'webgpu' | 'webgl';
+  camera: CameraState;
+  shape: Shape;
+  /** Pointer dent in NDC, eased by the caller. */
+  pointer: { x: number; y: number; press: number };
+  /** Editor brush ring (world x, y, radius); hidden when null. */
+  brush: { x: number; y: number; radius: number } | null;
+  animate: boolean;
+  readonly time: number;
+  setHeightmap(map: Float32Array<ArrayBuffer>): void;
+  ray(ndcX: number, ndcY: number): { origin: [number, number, number]; dir: [number, number, number] };
+  capture(): Promise<ImageData>;
+  destroy(): void;
 }
 
 /**
- * Draws the terrain into a canvas: a sky pass, then the displaced contour mesh, 4× MSAA.
- * Create with TerrainRenderer.create(); returns null where WebGPU isn't available.
+ * Which renderer last configured each canvas's WebGPU context. In dev, React mounts twice and both
+ * renderers set up on the same canvas concurrently; if the discarded one configures last, the
+ * context points at its device, which destroy() then kills, and the survivor draws into nothing.
+ * So a renderer reclaims the context before drawing whenever it isn't the current owner.
  */
-export class TerrainRenderer {
+const owners = new WeakMap<HTMLCanvasElement, TerrainRenderer>();
+
+const urlBackend = (): RendererOptions['backend'] => {
+  const v = new URLSearchParams(location.search).get('renderer');
+  return v === 'webgl' || v === 'webgpu' ? v : undefined;
+};
+
+/**
+ * Draws the terrain into a canvas: a sky pass, then the displaced contour mesh, 4× MSAA.
+ * Create with TerrainRenderer.create(): WebGPU where available, else the WebGL2 twin
+ * (renderer-gl.ts), else null.
+ */
+export class TerrainRenderer implements Renderer {
+  readonly backend = 'webgpu' as const;
   camera: CameraState;
   shape: Shape;
   /** Pointer dent in NDC, eased by the caller. */
@@ -82,10 +120,27 @@ export class TerrainRenderer {
     camera: CameraState,
     shape: Shape,
     heightmap: Float32Array<ArrayBuffer>,
+    options: RendererOptions = {},
+  ): Promise<Renderer | null> {
+    const backend = urlBackend() ?? options.backend ?? 'auto';
+    if (backend === 'webgl') return GLTerrainRenderer.create(canvas, camera, shape, heightmap, options);
+    const gpu = await TerrainRenderer.createWebGPU(canvas, camera, shape, heightmap, options).catch((e) => {
+      console.warn('Terrain: WebGPU setup failed.', e);
+      return null;
+    });
+    if (gpu || backend === 'webgpu') return gpu;
+    return GLTerrainRenderer.create(canvas, camera, shape, heightmap, options);
+  }
+
+  private static async createWebGPU(
+    canvas: HTMLCanvasElement,
+    camera: CameraState,
+    shape: Shape,
+    heightmap: Float32Array<ArrayBuffer>,
     { fadeIn = 1.2, animate = true, offscreen = false }: RendererOptions = {},
   ): Promise<TerrainRenderer | null> {
     const fail = (why: string) => {
-      console.warn(`Terrain: WebGPU unavailable (${why}); showing the static fallback.`);
+      console.warn(`Terrain: WebGPU unavailable (${why}); trying WebGL2.`);
       return null;
     };
     if (!navigator.gpu) return fail('navigator.gpu is missing — not supported or disabled by a flag');
@@ -171,6 +226,7 @@ export class TerrainRenderer {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
+    if (owners.get(this.canvas) === this) owners.delete(this.canvas);
     this.color?.destroy();
     this.depth?.destroy();
     this.target?.destroy();
@@ -214,6 +270,10 @@ export class TerrainRenderer {
   private render = (now: number) => {
     this.frame = requestAnimationFrame(this.render);
     if (!this.color || !this.depth) return;
+    if (this.context && owners.get(this.canvas) !== this) {
+      this.context.configure({ device: this.device, format: this.format, alphaMode: 'opaque' });
+      owners.set(this.canvas, this);
+    }
     const elapsed = (now - this.start) / 1000;
     const { canvas, uniforms: u, camera, shape: s, pointer, brush } = this;
     const aspect = canvas.width / canvas.height;

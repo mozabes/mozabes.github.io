@@ -1,0 +1,124 @@
+/*
+ * Content pages sit in the sky above the lowered terrain (the land fills only the bottom ~10%).
+ * The scroller ends 12vh above the bottom so text never runs over the land, and fades at both ends.
+ */
+.page {
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 12vh 0;
+  overflow-y: auto;
+  padding: clamp(6rem, 14vh, 8.5rem) 16px 4rem;
+  mask-image: linear-gradient(to bottom, transparent 0, black clamp(5rem, 11vh, 7rem), black calc(100% - 3rem), transparent 100%);
+  animation: page-in 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+.page-column {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.page-title {
+  margin: 0 0 2rem;
+  letter-spacing: -0.03em;
+}
+
+.page a {
+  color: var(--ygg-text-strong);
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.page a:hover {
+  text-decoration-color: currentColor;
+}
+
+.page-prose > * + * {
+  margin-top: 1.25rem;
+}
+
+.page-prose p {
+  line-height: 1.6;
+}
+
+/* Projects */
+.project-list {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.project {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, white 10%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, #05060a 55%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.project h2,
+.project p {
+  margin: 0;
+}
+
+.project p {
+  line-height: 1.6;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.project-links {
+  display: flex;
+  gap: 1.25rem;
+  font-weight: 600;
+}
+
+/* Resume */
+.resume-contact {
+  margin: -1rem 0 2.5rem;
+}
+
+.resume-section + .resume-section {
+  margin-top: 2.5rem;
+}
+
+.resume-heading {
+  margin: 0 0 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, white 14%, transparent);
+}
+
+.resume-job + .resume-job {
+  margin-top: 1.75rem;
+}
+
+.resume-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.resume-job-head > * {
+  margin: 0;
+}
+
+.resume-job ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+  line-height: 1.55;
+}

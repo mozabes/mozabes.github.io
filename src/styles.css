@@ -31,6 +31,7 @@ body {
 .landing {
   position: fixed;
   inset: 0;
+  z-index: 2; /* above the page scroller, so the nav and name stay clickable */
   pointer-events: none;
 }
 
@@ -38,22 +39,73 @@ body {
   pointer-events: auto;
 }
 
-.landing-name {
+.landing-top {
   position: absolute;
   top: clamp(1.25rem, 4vw, 2.5rem);
-  left: clamp(1.25rem, 4vw, 2.5rem);
+  left: clamp(1rem, 4vw, 2.5rem);
+  right: clamp(1rem, 4vw, 2.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  pointer-events: none;
+}
+
+.landing-top > * {
+  pointer-events: auto;
+}
+
+.landing-name {
+  color: inherit;
+  text-decoration: none;
 }
 
 /*
  * The terrain leaves the top-left empty: roughly the left 45% of the width and the top 35% of the
  * height. "Mike O'Brien" is ~6.2em wide, so 4vw makes it span about half that empty width (~25vw),
  * and the 6.5vh cap keeps it to under a fifth of the empty height on short, wide screens.
+ * On the content pages it shrinks to a header.
  */
 .landing-name h1 {
+  margin: 0;
   font-size: clamp(1.5rem, min(4vw, 6.5vh), 4.5rem);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
+  transition: font-size 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing[data-page='true'] .landing-name h1 {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+}
+
+.landing-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding-top: 0.2rem;
+}
+
+.landing-nav a {
+  color: var(--ygg-text-muted, rgba(255, 255, 255, 0.7));
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: 500;
+  padding: 0.25rem 0;
+  border-bottom: 1.5px solid transparent;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.landing-nav a:hover,
+.landing-nav a[aria-current='page'] {
+  color: var(--ygg-text-strong);
+}
+
+.landing-nav a[aria-current='page'] {
+  border-bottom-color: currentColor;
 }
 
 .landing-links {
@@ -74,7 +126,7 @@ body {
 }
 
 /* Fade the chrome in once the intro has flown through the O. */
-.landing-name,
+.landing-top,
 .landing-links {
   opacity: 0;
   translate: 0 0.5rem;
@@ -83,7 +135,7 @@ body {
     translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.landing[data-visible='true'] .landing-name,
+.landing[data-visible='true'] .landing-top,
 .landing[data-visible='true'] .landing-links {
   opacity: 1;
   translate: 0 0;

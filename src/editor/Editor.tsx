@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Button, Divider, Kbd, NumberInput, Range, Switch, Text, ToastProvider, ToggleGroup, useHotkeys, useToast } from '@mozabes/ygg-ui';
-import { TerrainRenderer } from '../terrain/renderer';
+import { TerrainRenderer, type Renderer } from '../terrain/renderer';
 import {
   DEFAULT_DOC,
   HEIGHTMAP_SIZE,
@@ -48,7 +48,7 @@ const round = (n: number, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
 
 function EditorInner() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rendererRef = useRef<TerrainRenderer | null>(null);
+  const rendererRef = useRef<Renderer | null>(null);
   const mapRef = useRef(new Float32Array(HEIGHTMAP_SIZE * HEIGHTMAP_SIZE));
   const undoRef = useRef<Float32Array<ArrayBuffer>[]>([]);
   const { toast } = useToast();

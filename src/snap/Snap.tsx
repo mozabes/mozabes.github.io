@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { TerrainRenderer } from '../terrain/renderer';
+import { TerrainRenderer, type Renderer } from '../terrain/renderer';
 import { DEFAULT_DOC, decodeHeightmap, loadTerrainDoc, normalizeDoc, type TerrainDoc } from '../terrain/shape';
 
 /**
@@ -15,7 +15,7 @@ export default function Snap() {
   useEffect(() => {
     const out = ref.current;
     if (!out) return;
-    let renderer: TerrainRenderer | null = null;
+    let renderer: Renderer | null = null;
     let disposed = false;
     (async () => {
       const q = new URLSearchParams(location.search);
