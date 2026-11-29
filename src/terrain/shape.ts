@@ -16,6 +16,8 @@ export interface CameraState {
   target: Vec3;
   /** Focal length for a screen half-height of 1 (bigger = narrower lens). */
   focal: number;
+  /** Roll in radians about the view direction; positive turns the picture clockwise. Pages only. */
+  roll?: number;
 }
 
 export interface Shape {

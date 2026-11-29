@@ -1,5 +1,5 @@
 import shaderBody from './terrain.glsl?raw';
-import { lookAt, multiply, perspective } from './camera';
+import { multiply, perspective, viewOf } from './camera';
 import { GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
 import type { Renderer, RendererOptions } from './renderer';
 
@@ -163,7 +163,7 @@ export class GLTerrainRenderer implements Renderer {
     const { gl, canvas, uniforms: u, camera, shape: s, pointer, brush } = this;
     const elapsed = (now - this.start) / 1000;
     const aspect = canvas.width / canvas.height;
-    u.set(multiply(perspective(2 * Math.atan(1 / camera.focal), aspect, 0.5, 5000), lookAt(camera.eye, camera.target)), 0);
+    u.set(multiply(perspective(2 * Math.atan(1 / camera.focal), aspect, 0.5, 5000), viewOf(camera)), 0);
     u.set([...camera.eye, 1], 16);
     u.set([canvas.width, canvas.height, this.time, Math.min(1, elapsed / this.fadeIn)], 20);
     u.set([pointer.x, pointer.y, pointer.press, aspect], 24);

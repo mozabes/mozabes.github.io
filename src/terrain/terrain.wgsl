@@ -157,19 +157,6 @@ fn palette(h: f32) -> vec3f {
   return mix(vec3f(1.0), c, 0.68);
 }
 
-fn hash2(p: vec2f) -> f32 {
-  let q = fract(p * vec2f(123.34, 456.21));
-  let r = q + dot(q, q + 45.32);
-  return fract(r.x * r.y);
-}
-
-fn noise(p: vec2f) -> f32 {
-  let i = floor(p);
-  let f = fract(p);
-  let w = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2f(1.0, 0.0)), w.x), mix(hash2(i + vec2f(0.0, 1.0)), hash2(i + vec2f(1.0, 1.0)), w.x), w.y);
-}
-
 // ---------- mesh ----------
 
 struct MeshOut {
@@ -217,7 +204,7 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w));
   // Colour comes only from which contour this is (its z level), so each line is one colour.
   let hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
-  var col = vec3f(0.005, 0.005, 0.009) + palette(hue) * (core * 1.3 + glow) * legible;
+  var col = vec3f(0.044, 0.048, 0.064) + palette(hue) * (core * 1.3 + glow) * legible;
   // Editor brush ring.
   if (u.brush.w > 0.5) {
     let r = distance(in.world.xy, u.brush.xy);
@@ -247,12 +234,7 @@ fn vsSky(@builtin(vertex_index) i: u32) -> SkyOut {
 @fragment
 fn fsSky(in: SkyOut) -> @location(0) vec4f {
   let uv = in.uv;
-  var col = vec3f(0.010, 0.011, 0.016);
-  // A soft drifting haze over the right-hand horizon.
-  let t = u.frame.z * 0.02;
-  let mist = noise(uv * vec2f(2.2, 4.0) + vec2f(t, 0.0)) * 0.6 + noise(uv * vec2f(5.0, 9.0) - vec2f(t * 1.7, 0.0)) * 0.4;
-  let haze = smoothstep(0.75, 0.15, uv.y) * smoothstep(-0.1, 0.9, uv.x) * mist;
-  col += vec3f(0.11, 0.115, 0.13) * haze * 0.6;
+  var col = vec3f(0.043, 0.047, 0.063);
   col *= 1.0 - 0.15 * dot(uv, uv) * 0.5;
   return vec4f(col * u.frame.w, 1.0);
 }

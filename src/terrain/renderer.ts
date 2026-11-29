@@ -1,5 +1,5 @@
 import shaderBody from './terrain.wgsl?raw';
-import { lookAt, multiply, perspective } from './camera';
+import { multiply, perspective, viewOf } from './camera';
 import { GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
 import { GLTerrainRenderer } from './renderer-gl';
 
@@ -193,6 +193,9 @@ export class TerrainRenderer implements Renderer {
     });
 
     const r = new TerrainRenderer(canvas, device, context, format, sky, mesh, buffer, texture, skyBind, meshBind, camera, shape, fadeIn, animate);
+    // configure() above just bound the canvas to this device, so this renderer is now its owner.
+    // If it turns out to be a discarded mount, destroy() clears that and the survivor reclaims.
+    if (context) owners.set(canvas, r);
     r.setHeightmap(heightmap);
     return r;
   }
@@ -315,4 +318,4 @@ const norm = (a: V3): V3 => {
   const l = Math.hypot(...a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-const lookAtFrom = (c: CameraState) => lookAt(c.eye, c.target);
+const lookAtFrom = (c: CameraState) => viewOf(c);

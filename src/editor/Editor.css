@@ -3,7 +3,7 @@
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 21rem;
-  background: #05060a;
+  background: #0b0c10;
 }
 
 .editor-canvas {
@@ -35,7 +35,7 @@
 .editor-hint {
   padding: 0.25rem 0.5rem;
   border-radius: var(--ygg-border-radius-small);
-  background: color-mix(in srgb, #05060a 70%, transparent);
+  background: color-mix(in srgb, #0b0c10 70%, transparent);
 }
 
 .editor-panel {

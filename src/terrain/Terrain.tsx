@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TerrainRenderer, type Renderer } from './renderer';
 import { decodeHeightmap, loadTerrainDoc } from './shape';
-import { landPoints, pitched, solvePitch } from './pitch';
+import { landPoints, pitched, solveLowered, type LowerLine } from './pitch';
 
 interface TerrainProps {
   /** Seconds to fade the scene in from black. */
@@ -20,6 +20,11 @@ const SPRING_W = 5.2;
 const SPRING_Z = 0.78;
 /** How far the land also turns (radians, clockwise from above) as it tips down. */
 const LOWER_YAW = 0.14;
+/**
+ * Where the land's top edge lands on the pages, in NDC y (-1 is the bottom of the screen, 1 the
+ * top) at the left and right edges: the land rolls clockwise so more of it shows on the left.
+ */
+const LOWER_LINE: LowerLine = { left: -0.4, right: -0.82 };
 
 /**
  * The site's full-screen terrain, as saved from /editor (public/terrain.json). Falls back to a
@@ -72,6 +77,7 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
       let lift = loweredRef.current ? 1 : 0;
       let vel = 0;
       let theta = 0;
+      let roll = 0;
       let solvedAspect = 0;
       let last = performance.now();
       const tick = () => {
@@ -81,7 +87,7 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
         const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
         if (aspect !== solvedAspect) {
           solvedAspect = aspect;
-          theta = solvePitch(pts, home, aspect, -0.8, LOWER_YAW);
+          ({ theta, roll } = solveLowered(pts, home, aspect, LOWER_LINE, LOWER_YAW));
         }
         const goal = loweredRef.current ? 1 : 0;
         if (still) {
@@ -95,7 +101,7 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
             lift += vel * h;
           }
         }
-        r.camera = pitched(home, theta * lift, LOWER_YAW * lift);
+        r.camera = pitched(home, theta * lift, LOWER_YAW * lift, roll * lift);
 
         if (p.press < 0.01 && target.press > 0) {
           p.x = target.x;

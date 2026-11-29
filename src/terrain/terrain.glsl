@@ -156,19 +156,6 @@ vec3 palette(float h) {
   return mix(vec3(1.0), c, 0.68);
 }
 
-float hash2(vec2 p) {
-  vec2 q = fract(p * vec2(123.34, 456.21));
-  vec2 r = q + dot(q, q + 45.32);
-  return fract(r.x * r.y);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 w = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), w.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), w.x), w.y);
-}
-
 /// The matrices use WebGPU's 0..1 depth; WebGL clips z to -1..1.
 vec4 toGlClip(vec4 p) {
   return vec4(p.xy, 2.0 * p.z - p.w, p.w);
@@ -223,7 +210,7 @@ void main() {
   float legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w));
   // Colour comes only from which contour this is (its z level), so each line is one colour.
   float hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
-  vec3 col = vec3(0.005, 0.005, 0.009) + palette(hue) * (core * 1.3 + glow) * legible;
+  vec3 col = vec3(0.044, 0.048, 0.064) + palette(hue) * (core * 1.3 + glow) * legible;
   // Editor brush ring.
   if (u.brush.w > 0.5) {
     float r = distance(vWorld.xy, u.brush.xy);
@@ -254,12 +241,7 @@ out vec4 outColor;
 
 void main() {
   vec2 uv = vUv;
-  vec3 col = vec3(0.010, 0.011, 0.016);
-  // A soft drifting haze over the right-hand horizon.
-  float t = u.frame.z * 0.02;
-  float mist = noise(uv * vec2(2.2, 4.0) + vec2(t, 0.0)) * 0.6 + noise(uv * vec2(5.0, 9.0) - vec2(t * 1.7, 0.0)) * 0.4;
-  float haze = smoothstep(0.75, 0.15, uv.y) * smoothstep(-0.1, 0.9, uv.x) * mist;
-  col += vec3(0.11, 0.115, 0.13) * haze * 0.6;
+  vec3 col = vec3(0.043, 0.047, 0.063);
   col *= 1.0 - 0.15 * dot(uv, uv) * 0.5;
   outColor = vec4(col * u.frame.w, 1.0);
 }

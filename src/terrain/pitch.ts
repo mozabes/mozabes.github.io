@@ -1,14 +1,13 @@
-import { lookAt, multiply, perspective } from './camera';
+import { multiply, perspective, viewOf } from './camera';
 import { sampleHeightmap, shapeHeight, type CameraState, type Shape, type Vec3 } from './shape';
 
 /**
- * Tip the camera up by `theta` radians about its own right axis. On screen the land swings down
- * (clockwise, seen from the camera's left), leaving the sky above for page text.
+ * Tip the camera up by `theta` radians about its own right axis (the land swings down), after
+ * turning it by `yaw` about world z, and roll it by `roll` (positive turns the picture clockwise).
  */
-export function pitched(c: CameraState, theta: number, yaw = 0): CameraState {
-  if (theta === 0 && yaw === 0) return c;
+export function pitched(c: CameraState, theta: number, yaw = 0, roll = 0): CameraState {
+  if (theta === 0 && yaw === 0 && roll === 0) return c;
   const d0: Vec3 = [c.target[0] - c.eye[0], c.target[1] - c.eye[1], c.target[2] - c.eye[2]];
-  // Turn about world z first (positive = the land swings clockwise as seen from above).
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
   const d: Vec3 = [d0[0] * cy - d0[1] * sy, d0[0] * sy + d0[1] * cy, d0[2]];
@@ -19,7 +18,7 @@ export function pitched(c: CameraState, theta: number, yaw = 0): CameraState {
   const cs = Math.cos(theta);
   const sn = Math.sin(theta);
   const f2: Vec3 = [f[0] * cs + u[0] * sn, f[1] * cs + u[1] * sn, f[2] * cs + u[2] * sn];
-  return { ...c, target: [c.eye[0] + f2[0] * dist, c.eye[1] + f2[1] * dist, c.eye[2] + f2[2] * dist] };
+  return { ...c, target: [c.eye[0] + f2[0] * dist, c.eye[1] + f2[1] * dist, c.eye[2] + f2[2] * dist], roll };
 }
 
 /** A coarse grid of points on the land (heights at t = 0), for finding where it sits on screen. */
@@ -35,32 +34,47 @@ export function landPoints(s: Shape, map: Float32Array, n = 48): Vec3[] {
   return pts;
 }
 
-/** Highest NDC y of any on-screen land point for this camera. */
-function landTop(pts: Vec3[], c: CameraState, aspect: number): number {
-  const m = multiply(perspective(2 * Math.atan(1 / c.focal), aspect, 0.5, 5000), lookAt(c.eye, c.target));
-  let top = -Infinity;
+/** Where the land's top edge should sit on the pages, in NDC y at the screen's left and right edges. */
+export interface LowerLine {
+  left: number;
+  right: number;
+}
+
+/**
+ * How far the land pokes above the line (NDC y; ≤ 0 means it's entirely below). Only points on
+ * screen horizontally count.
+ */
+function excess(pts: Vec3[], c: CameraState, aspect: number, line: LowerLine): number {
+  const m = multiply(perspective(2 * Math.atan(1 / c.focal), aspect, 0.5, 5000), viewOf(c));
+  let worst = -Infinity;
   for (const [x, y, z] of pts) {
     const w = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (w <= 0.5) continue;
     const nx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
     if (nx < -1 || nx > 1) continue;
     const ny = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
-    if (ny > top) top = ny;
+    const lineY = line.right + ((line.left - line.right) * (1 - nx)) / 2;
+    if (ny - lineY > worst) worst = ny - lineY;
   }
-  return top;
+  return worst;
 }
 
-/** The pitch that puts the top of the land at NDC y = `top` (-0.8 ≈ only the bottom 10% shows). */
-export function solvePitch(pts: Vec3[], c: CameraState, aspect: number, top = -0.8, yaw = 0): number {
-  if (landTop(pts, pitched(c, 0, yaw), aspect) <= top) return 0;
+/**
+ * The lowered camera: rolled so the land's top edge runs along the line (higher on the left),
+ * then pitched up just until no part of the land pokes above it.
+ */
+export function solveLowered(pts: Vec3[], c: CameraState, aspect: number, line: LowerLine, yaw = 0): { theta: number; roll: number } {
+  // The line's on-screen angle (NDC y spans 2 units of height, x spans 2 units of width).
+  const roll = Math.atan(((line.left - line.right) / 2 / aspect));
+  if (excess(pts, pitched(c, 0, yaw, roll), aspect, line) <= 0) return { theta: 0, roll };
   let lo = 0;
   let hi = 1.3;
   for (let i = 0; i < 28; i++) {
     const mid = (lo + hi) / 2;
-    if (landTop(pts, pitched(c, mid, yaw), aspect) > top) lo = mid;
+    if (excess(pts, pitched(c, mid, yaw, roll), aspect, line) > 0) lo = mid;
     else hi = mid;
   }
-  return hi;
+  return { theta: hi, roll };
 }
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
