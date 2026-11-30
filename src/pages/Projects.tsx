@@ -1,6 +1,5 @@
 import { Tag, Text } from '@mozabes/ygg-ui';
 import { Page } from './Page';
-import { accent } from '../palette';
 
 interface Project {
   name: string;
@@ -66,7 +65,7 @@ export function Projects() {
       <div className="project-list">
         {PROJECTS.map((p, i) => (
           <section key={p.name} className="project" data-side={i % 2 ? 'right' : 'left'}>
-            <Text as="h2" size="2xLarge" weight="semibold" style={{ color: accent(i, PROJECTS.length) }}>
+            <Text as="h2" size="2xLarge" weight="semibold" tone="strong">
               {p.name}
             </Text>
             {(Array.isArray(p.blurb) ? p.blurb : [p.blurb]).map((para) => (

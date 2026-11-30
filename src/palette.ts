@@ -11,6 +11,3 @@ export function pastel(h: number): string {
   };
   return `rgb(${ch(0)}, ${ch(2 / 3)}, ${ch(1 / 3)})`;
 }
-
-/** Hues for page accents: the terrain's starting hue, then evenly round the wheel for `n` items. */
-export const accent = (i: number, n = 4) => pastel(0.73 + i / n);
