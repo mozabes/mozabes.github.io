@@ -105,7 +105,7 @@ body {
   height: 100%;
   overflow: visible;
   font-family: var(--ygg-font-sans);
-  font-weight: 800;
+  font-weight: 600; /* same as .name, so the cut-out M is the flying M's exact shape */
   transition: transform 200ms ease;
 }
 

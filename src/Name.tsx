@@ -16,12 +16,38 @@ const M_SIZE = 54;
 const FOLD_MS = 900;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** CSS cubic-bezier() as a function, for easing a hand-driven animation the same way CSS would. */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const x = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const dx = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+  return (target: number) => {
+    let t = target;
+    for (let i = 0; i < 8; i++) {
+      const err = x(t) - target;
+      const d = dx(t);
+      if (Math.abs(err) < 1e-5 || Math.abs(d) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - err / d));
+    }
+    return ((ay * t + by) * t + cy) * t;
+  };
+}
+
+const ease = cubicBezier(0.55, 0, 0.15, 1);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** 0 before `a`, 1 after `b`, linear between. */
+const ramp = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
 interface Glyph {
+  /** Ink centre, viewport px. */
   cx: number;
   cy: number;
   w: number;
   h: number;
   fontSize: number;
+  /** Ink centre above the baseline, as a fraction of the font size. */
+  midAbove: number;
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -41,7 +67,9 @@ function glyphBox(span: HTMLElement): Glyph {
   const right = r.left + m.actualBoundingBoxRight;
   const top = baseline - m.actualBoundingBoxAscent;
   const bottom = baseline + m.actualBoundingBoxDescent;
-  return { cx: (left + right) / 2, cy: (top + bottom) / 2, w: right - left, h: bottom - top, fontSize: parseFloat(cs.fontSize) };
+  const fontSize = parseFloat(cs.fontSize);
+  const cy = (top + bottom) / 2;
+  return { cx: (left + right) / 2, cy, w: right - left, h: bottom - top, fontSize, midAbove: (baseline - cy) / fontSize };
 }
 
 export function Name({ page, color }: { page: boolean; color: string | null }) {
@@ -57,56 +85,112 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
   const wasPage = useRef(page);
   const [shown, setShown] = useState(color);
 
-  // Fold / unfold between the name and the monogram.
+  // Where the cut-out M sits in the disc at rest (its ink centred), from the name font's metrics.
+  const [midAbove, setMidAbove] = useState(0.36);
+  useLayoutEffect(() => {
+    if (mRef.current) setMidAbove(glyphBox(mRef.current).midAbove);
+  }, []);
+
+  /**
+   * Fold / unfold, driven frame by frame so the M can stay a true cut-out the whole way: each
+   * frame the disc's mask M is moved to wherever the flying M is, and the white M is hidden
+   * wherever it overlaps the disc (in step with how solid the disc is). So the M reads as white
+   * over the background and as a hole over the disc, whatever the background is.
+   *
+   * `t` runs 0 (name) to 1 (monogram) and carries over if the route flips mid-fold.
+   */
+  const fold = useRef({ t: page ? 1 : 0, raf: 0 });
   useLayoutEffect(() => {
     if (wasPage.current === page) return;
     wasPage.current = page;
-    const els = [h1.current, mRef.current, oRef.current, mono.current, cut.current];
-    if (els.some((e) => !e) || reducedMotion()) return;
+    const [h, mEl, oEl, monoEl, cutEl] = [h1.current, mRef.current, oRef.current, mono.current, cut.current];
+    const fades = fadeRefs.current;
+    if (!h || !mEl || !oEl || !monoEl || !cutEl) return;
+    const state = fold.current;
+    cancelAnimationFrame(state.raf);
+    const target = page ? 1 : 0;
 
-    const o = glyphBox(oRef.current!);
-    const m = glyphBox(mRef.current!);
-    const r = mono.current!.getBoundingClientRect();
-    const end = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: r.width };
-
-    // Everything travels together on one curve: the O flies to the disc's spot and grows or
-    // shrinks to its size, the disc rides along with it (starting at the O's ink size), and the
-    // M heads straight for the disc centre while shrinking to the cut-out's size. Because every
-    // transform shares the same progress, the M glides into the O on the way, not before.
-    const dO = Math.max(o.w, o.h);
-    const pin = (el: HTMLElement, g: Glyph) => {
-      const b = el.getBoundingClientRect();
-      el.style.transformOrigin = `${g.cx - b.left}px ${g.cy - b.top}px`;
+    const clear = () => {
+      for (const el of [h, mEl, oEl, monoEl, ...fades]) {
+        el.style.transform = '';
+        el.style.opacity = '';
+      }
+      mEl.style.maskImage = mEl.style.webkitMaskImage = '';
+      cutEl.removeAttribute('transform');
     };
-    pin(oRef.current!, o);
-    pin(mRef.current!, m);
-    const oEnd = `translate(${end.cx - o.cx}px, ${end.cy - o.cy}px) scale(${end.d / dO})`;
-    const mEnd = `translate(${end.cx - m.cx}px, ${end.cy - m.cy}px) scale(${((M_SIZE / 100) * end.d) / m.fontSize})`;
-    const discStart = `translate(${o.cx - end.cx}px, ${o.cy - end.cy}px) scale(${dO / end.d})`;
-
-    const dir: PlaybackDirection = page ? 'normal' : 'reverse';
-    const move: KeyframeAnimationOptions = { duration: FOLD_MS, direction: dir, easing: 'cubic-bezier(0.55, 0, 0.15, 1)' };
-    const fade: KeyframeAnimationOptions = { duration: FOLD_MS, direction: dir, easing: 'linear' };
-
-    // Motion: one easing for every transform.
-    oRef.current!.animate([{ transform: 'none' }, { transform: oEnd }], move);
-    mRef.current!.animate([{ transform: 'none' }, { transform: mEnd }], move);
-    mono.current!.animate([{ transform: discStart }, { transform: 'none' }], move);
-
-    // Opacity, on its own linear clock so it never bends the motion: the rest of the name melts
-    // away early, the disc fills in over the O as it flies, and the white M hands over to the
-    // cut-out just before landing.
-    for (const f of fadeRefs.current) {
-      f.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], fade);
+    clear();
+    if (reducedMotion()) {
+      state.t = target;
+      return;
     }
-    mono.current!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], fade);
-    oRef.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], fade);
-    // The disc stays solid in flight (its cut-out hidden), so there's only ever one M on screen;
-    // the white M hands over to the cut-out in the last stretch, once it's sitting in place.
-    mRef.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.72 }, { opacity: 0, offset: 0.92 }, { opacity: 0 }], fade);
-    cut.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.92 }, { opacity: 1 }], fade);
-    // The heading itself is hidden on pages; keep it visible while its letters are in flight.
-    h1.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.99 }, { opacity: 0 }], fade);
+
+    // Measure at rest (transforms cleared above).
+    const o = glyphBox(oEl);
+    const m = glyphBox(mEl);
+    const mBox = mEl.getBoundingClientRect();
+    const oBox = oEl.getBoundingClientRect();
+    const r = monoEl.getBoundingClientRect();
+    const end = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: r.width };
+    const dO = Math.max(o.w, o.h);
+    const mEndSize = (M_SIZE / 100) * end.d;
+    // Each letter scales about its own ink centre.
+    const mOrigin = { x: m.cx - mBox.left, y: m.cy - mBox.top };
+    mEl.style.transformOrigin = `${mOrigin.x}px ${mOrigin.y}px`;
+    oEl.style.transformOrigin = `${o.cx - oBox.left}px ${o.cy - oBox.top}px`;
+
+    const frame = (t: number) => {
+      const p = ease(t);
+      h.style.opacity = '1';
+      for (const f of fades) f.style.opacity = String(1 - ramp(t, 0, 0.35));
+
+      // The O flies to the disc's spot and size, then hands over to the disc.
+      oEl.style.transform = `translate(${(end.cx - o.cx) * p}px, ${(end.cy - o.cy) * p}px) scale(${lerp(1, end.d / dO, p)})`;
+      oEl.style.opacity = String(1 - ramp(t, 0.3, 0.7));
+
+      // The disc rides the same path, starting at the O's ink size, filling in as it goes.
+      const dc = { x: lerp(o.cx, end.cx, p), y: lerp(o.cy, end.cy, p) };
+      const d = lerp(dO, end.d, p);
+      const solid = ramp(t, 0.1, 0.6);
+      monoEl.style.transform = `translate(${dc.x - end.cx}px, ${dc.y - end.cy}px) scale(${d / end.d})`;
+      monoEl.style.opacity = String(solid);
+
+      // The M heads for the disc centre, shrinking to the cut-out's size.
+      const mc = { x: lerp(m.cx, end.cx, p), y: lerp(m.cy, end.cy, p) };
+      const s = lerp(m.fontSize, mEndSize, p) / m.fontSize;
+      const tx = mc.x - m.cx;
+      const ty = mc.y - m.cy;
+      mEl.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+
+      // Inside the disc the M is a hole: move the mask's M (disc units, 100 = diameter) onto it…
+      const lx = ((mc.x - dc.x) / d) * 100;
+      const ly = ((mc.y - dc.y) / d) * 100;
+      const ls = (lerp(m.fontSize, mEndSize, p) / d) * 100 / M_SIZE;
+      cutEl.setAttribute('transform', `translate(${50 + lx} ${50 + ly}) scale(${ls}) translate(-50 -50)`);
+
+      // …and hide the white M where it overlaps the disc, as much as the disc is there.
+      // The disc in the M's own (untransformed) box coordinates:
+      const cx = mOrigin.x + (dc.x - mBox.left - mOrigin.x - tx) / s;
+      const cy = mOrigin.y + (dc.y - mBox.top - mOrigin.y - ty) / s;
+      const rad = d / 2 / s;
+      const mask = `radial-gradient(circle ${rad}px at ${cx}px ${cy}px, rgba(0,0,0,${1 - solid}) ${rad}px, #000 ${rad + 0.5}px)`;
+      mEl.style.maskImage = mEl.style.webkitMaskImage = mask;
+    };
+
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / FOLD_MS;
+      last = now;
+      state.t = target > state.t ? Math.min(target, state.t + dt) : Math.max(target, state.t - dt);
+      if (state.t === target) {
+        clear();
+        return;
+      }
+      frame(state.t);
+      state.raf = requestAnimationFrame(step);
+    };
+    frame(state.t);
+    state.raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(state.raf);
   }, [page]);
 
   // Page to page: spin the disc edge-on, swap the colour, spin back.
@@ -153,7 +237,7 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
         <svg ref={disc} viewBox="0 0 100 100" style={{ color: shown ?? undefined }}>
           <mask id={maskId}>
             <rect width="100" height="100" fill="white" />
-            <text ref={cut} x="50" y={50 + M_SIZE * 0.36} textAnchor="middle" fontSize={M_SIZE} fill="black">
+            <text ref={cut} x="50" y={50 + M_SIZE * midAbove} textAnchor="middle" fontSize={M_SIZE} fill="black">
               M
             </text>
           </mask>
