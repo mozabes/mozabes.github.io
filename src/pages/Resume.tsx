@@ -79,7 +79,7 @@ const JOBS: Job[] = [
   },
 ];
 
-const SKILLS = ['TypeScript', 'React', 'WebGL', 'WebGPU', 'ThreeJS', 'GLSL', '3D Math', 'Web Performance', 'HTML', 'CSS', 'C++', 'Python', 'GraphQL', 'gRPC', 'SQL', 'Bash', 'Git'];
+const SKILLS = ['TypeScript', 'React', 'WebGL', 'WebGPU', 'ThreeJS', 'GLSL', '3D Math', 'Web Performance', 'HTML', 'CSS', 'C++', 'Python', 'GraphQL', 'gRPC', 'SQL', 'Bash', 'Git', 'Agentic Coding'];
 
 export function Resume() {
   return (
@@ -139,7 +139,9 @@ export function Resume() {
         </Text>
         <div className="resume-job-head">
           <Text size="large" tone="strong">
-            <strong>Mixed Mode: Client-side compositing for the web</strong>
+            <a href="https://www.youtube.com/watch?v=5g3NUT8QGGg" target="_blank" rel="noreferrer">
+              <strong>Mixed Mode: Client-side compositing for the web</strong>
+            </a>
           </Text>
           <Text tone="muted">JSConf 2015</Text>
         </div>
