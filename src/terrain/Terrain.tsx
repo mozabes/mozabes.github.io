@@ -12,12 +12,35 @@ interface TerrainProps {
 }
 
 /**
- * Lowering runs on a spring rather than a fixed tween, so it starts softly, carries a little
- * momentum and settles with a hint of overshoot, and a mid-flight reversal stays smooth.
- * ω sets the speed (about 1.3 s to settle), ζ < 1 lets it overshoot slightly.
+ * Lowering is a camera move, so it's built to feel hand-operated rather than tweened:
+ * - The goal itself glides in (a critically damped stage), so the move eases off the mark
+ *   instead of lurching at full acceleration on the first frame, as a spring on a step does.
+ * - Pitch, yaw and roll then each follow on their own spring. Pitch leads; yaw and roll are
+ *   looser, trail it slightly and settle with a little more overshoot, so the camera doesn't
+ *   swing like a single hinge. All of it settles in about 1.3 s, and reversing mid-move stays
+ *   smooth because every stage keeps its velocity.
+ * ω sets each stage's speed, ζ < 1 lets it overshoot.
  */
-const SPRING_W = 5.2;
-const SPRING_Z = 0.78;
+const GLIDE = { w: 10, z: 1 };
+const AXES = {
+  pitch: { w: 6.0, z: 0.75 },
+  yaw: { w: 4.8, z: 0.62 },
+  roll: { w: 5.3, z: 0.58 },
+};
+
+interface Spring {
+  x: number;
+  v: number;
+}
+
+/** Semi-implicit Euler in small substeps, stable at any frame rate. */
+function stepSpring(s: Spring, goal: number, { w, z }: { w: number; z: number }, dt: number) {
+  for (let i = 0; i < 4; i++) {
+    const h = dt / 4;
+    s.v += (w * w * (goal - s.x) - 2 * z * w * s.v) * h;
+    s.x += s.v * h;
+  }
+}
 /** How far the land also turns (radians, clockwise from above) as it tips down. */
 const LOWER_YAW = 0.14;
 /**
@@ -74,8 +97,9 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
       // The pitch is re-solved whenever the aspect changes.
       const home = doc.camera;
       const pts = landPoints(doc.shape, map);
-      let lift = loweredRef.current ? 1 : 0;
-      let vel = 0;
+      const start = loweredRef.current ? 1 : 0;
+      const glide: Spring = { x: start, v: 0 };
+      const axis = { pitch: { x: start, v: 0 }, yaw: { x: start, v: 0 }, roll: { x: start, v: 0 } };
       let theta = 0;
       let roll = 0;
       let solvedAspect = 0;
@@ -91,17 +115,17 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
         }
         const goal = loweredRef.current ? 1 : 0;
         if (still) {
-          lift = goal;
-          vel = 0;
-        } else {
-          // Semi-implicit Euler in small substeps keeps the spring stable at any frame rate.
-          for (let i = 0; i < 4; i++) {
-            const h = dt / 4;
-            vel += (SPRING_W * SPRING_W * (goal - lift) - 2 * SPRING_Z * SPRING_W * vel) * h;
-            lift += vel * h;
+          for (const sp of [glide, axis.pitch, axis.yaw, axis.roll]) {
+            sp.x = goal;
+            sp.v = 0;
           }
+        } else {
+          stepSpring(glide, goal, GLIDE, dt);
+          stepSpring(axis.pitch, glide.x, AXES.pitch, dt);
+          stepSpring(axis.yaw, glide.x, AXES.yaw, dt);
+          stepSpring(axis.roll, glide.x, AXES.roll, dt);
         }
-        r.camera = pitched(home, theta * lift, LOWER_YAW * lift, roll * lift);
+        r.camera = pitched(home, theta * axis.pitch.x, LOWER_YAW * axis.yaw.x, roll * axis.roll.x);
 
         if (p.press < 0.01 && target.press > 0) {
           p.x = target.x;
