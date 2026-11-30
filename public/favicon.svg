@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The site's MO monogram: a disc with the M cut out (even-odd), drawn as a path so it
+       doesn't depend on whatever system font the browser has. White on dark tab bars,
+       near-black on light ones. -->
+  <style>
+    path { fill: #f3f4f6; }
+    @media (prefers-color-scheme: light) { path { fill: #0b0c10; } }
+  </style>
+  <path fill-rule="evenodd" d="M32 0a32 32 0 1 0 0 64a32 32 0 1 0 0-64Z M16.5 45.5V18.5h8L32 36l7.5-17.5h8v27h-5.5V27.5l-7.6 18h-4.8l-7.6-18v18Z"/>
+</svg>
