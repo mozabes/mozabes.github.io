@@ -15,7 +15,7 @@ const T = {
   // Words leave one at a time (Hi!, I'm, Mike, 'Brien), then the O carries us through.
   leave: 650,
   leaveStagger: 80,
-  zoom: 1300,
+  zoom: 1050,
 };
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';

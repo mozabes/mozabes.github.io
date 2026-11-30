@@ -1,9 +1,8 @@
 import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@mozabes/ygg-ui/styles';
-// Site fonts (see the top of styles.css): Jost stands in for Futura, Geist is the body face.
+// Site font (see the top of styles.css): Jost stands in for Futura.
 import '@fontsource-variable/jost';
-import '@fontsource-variable/geist';
 import './styles.css';
 import { App } from './App';
 

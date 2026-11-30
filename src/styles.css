@@ -1,15 +1,13 @@
 /*
- * Site fonts, a pairing:
- * - Display (name, monogram, nav, intro, headings): Futura where the device has it (macOS and
- *   iOS ship it), otherwise Jost, a free Futura revival.
- * - Body and every ygg-ui component: Geist, which reads better than Futura at small sizes.
- * Both are bundled with the site (@fontsource-variable/*, imported in main.tsx). These override
- * ygg-ui's system-ui stack; unlayered, so they beat the library's layered styles.
+ * Site font: Futura where the device has it (macOS and iOS ship it), otherwise Jost, a free
+ * Futura revival bundled with the site (@fontsource-variable/jost, imported in main.tsx).
+ * --font-display is kept separate so headings can take a different face from body text later.
+ * Both override ygg-ui's system-ui stack; unlayered, so they beat the library's layered styles.
  */
 :root,
 [class*='ygg-theme-'] {
   --font-display: Futura, 'Futura PT', 'Jost Variable', system-ui, sans-serif;
-  --ygg-font-sans: 'Geist Variable', system-ui, sans-serif;
+  --ygg-font-sans: var(--font-display);
 }
 
 h1,
