@@ -12,21 +12,18 @@ interface TerrainProps {
 }
 
 /**
- * Lowering is a camera move, so it's built to feel hand-operated rather than tweened:
+ * Lowering is a camera move, so it's built to ease rather than lurch:
  * - The goal itself glides in (a critically damped stage), so the move eases off the mark
- *   instead of lurching at full acceleration on the first frame, as a spring on a step does.
- * - Pitch, yaw and roll then each follow on their own spring. Pitch leads; yaw and roll are
- *   looser, trail it slightly and settle with a little more overshoot, so the camera doesn't
- *   swing like a single hinge. All of it settles in about 1.3 s, and reversing mid-move stays
- *   smooth because every stage keeps its velocity.
+ *   instead of starting at full acceleration on the first frame, as a spring on a step does.
+ * - Pitch, yaw and roll then follow on springs. They share one setting on purpose: giving yaw
+ *   and roll looser springs made them trail the pitch and overshoot, which read as the land
+ *   sliding sideways as it dropped. Settles in about 1.3 s; reversing mid-move stays smooth
+ *   because every stage keeps its velocity.
  * ω sets each stage's speed, ζ < 1 lets it overshoot.
  */
 const GLIDE = { w: 10, z: 1 };
-const AXES = {
-  pitch: { w: 6.0, z: 0.75 },
-  yaw: { w: 4.8, z: 0.62 },
-  roll: { w: 5.3, z: 0.58 },
-};
+const FOLLOW = { w: 6.0, z: 0.75 };
+const AXES = { pitch: FOLLOW, yaw: FOLLOW, roll: FOLLOW };
 
 interface Spring {
   x: number;
