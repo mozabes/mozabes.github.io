@@ -13,6 +13,19 @@ interface Job {
 const JOBS: Job[] = [
   {
     title: 'Senior Software Engineer',
+    company: 'Voxel51',
+    years: '2026 – present',
+    points: [
+      'Created FiftyOne’s multimodal experience end to end: designed and built the tiling layout, the multimodal playback engine and the timeline that power episode playback for robotics and autonomous-vehicle data.',
+      'Added audio to FiftyOne: streaming, container-agnostic multi-track playback kept in sync with video, 3D and sensor streams on one timeline.',
+      'Built multimodal annotation and review across camera, 3D and temporal data.',
+      'Lead maintainer of the company’s React design system: removed its MUI dependency, built a Figma-aligned token system (primitive and semantic tokens, light and dark modes), and moved the app’s hard-coded colors onto tokens.',
+      'Led platform modernization of the FiftyOne app: moved the enterprise app from Next.js to Vite and React Router, laid the groundwork for the Recoil → Jotai migration, and unified the sample page into one shell for every media type.',
+      'Improved performance across the app: lazy-loaded heavy panels to cut the entry bundle, batched 3D rendering, virtualized timeline tracks, and sped up server-side video label reads.',
+    ],
+  },
+  {
+    title: 'Senior Software Engineer',
     company: 'Applied Intuition',
     years: '2021 – 2025',
     points: [
