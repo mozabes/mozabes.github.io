@@ -1,3 +1,24 @@
+/*
+ * Site fonts, a pairing:
+ * - Display (name, monogram, nav, intro, headings): Futura where the device has it (macOS and
+ *   iOS ship it), otherwise Jost, a free Futura revival.
+ * - Body and every ygg-ui component: Geist, which reads better than Futura at small sizes.
+ * Both are bundled with the site (@fontsource-variable/*, imported in main.tsx). These override
+ * ygg-ui's system-ui stack; unlayered, so they beat the library's layered styles.
+ */
+:root,
+[class*='ygg-theme-'] {
+  --font-display: Futura, 'Futura PT', 'Jost Variable', system-ui, sans-serif;
+  --ygg-font-sans: 'Geist Variable', system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.landing-nav a {
+  font-family: var(--font-display);
+}
+
 html,
 body,
 #root {
@@ -104,7 +125,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: visible;
-  font-family: var(--ygg-font-sans);
+  font-family: var(--font-display);
   font-weight: 600; /* same as .name, so the cut-out M is the flying M's exact shape */
   transition: transform 200ms ease;
 }

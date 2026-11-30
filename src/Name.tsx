@@ -88,7 +88,12 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
   // Where the cut-out M sits in the disc at rest (its ink centred), from the name font's metrics.
   const [midAbove, setMidAbove] = useState(0.36);
   useLayoutEffect(() => {
-    if (mRef.current) setMidAbove(glyphBox(mRef.current).midAbove);
+    const measure = () => {
+      if (mRef.current) setMidAbove(glyphBox(mRef.current).midAbove);
+    };
+    measure();
+    // A web font may still be loading on first paint; measure again with the real one.
+    void document.fonts.ready.then(measure);
   }, []);
 
   /**

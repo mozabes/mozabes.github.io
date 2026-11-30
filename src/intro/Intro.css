@@ -7,7 +7,7 @@
 }
 
 .intro text {
-  font-family: var(--ygg-font-sans);
+  font-family: var(--font-display);
   font-weight: 800;
   letter-spacing: -0.035em;
   text-rendering: geometricPrecision;
