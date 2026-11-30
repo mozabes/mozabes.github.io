@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import './Intro.css';
 
 interface IntroProps {
@@ -159,7 +159,10 @@ export function Intro({ onDone }: IntroProps) {
     };
   }, []);
 
-  useEffect(() => {
+  // A layout effect, not a plain effect: the words render at rest (fully visible), and their
+  // animations start invisible. Starting them before the first paint avoids a one-frame flash
+  // of the whole line on load.
+  useLayoutEffect(() => {
     if (!layout) return;
     const anims: Animation[] = [];
     const finish = () => {
