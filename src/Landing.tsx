@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button, Text, Tooltip } from '@mozabes/ygg-ui';
+import { Button, Tooltip } from '@mozabes/ygg-ui';
 import { GitHubIcon, LinkedInIcon, MailIcon } from './icons';
 import { LINKS } from './links';
+import { Name } from './Name';
 import { PAGES, linkTo, type Route } from './route';
 
 const SOCIAL = [
@@ -47,11 +48,7 @@ export function Landing({ visible, route }: { visible: boolean; route: Route }) 
   return (
     <div className="landing" data-visible={visible} data-page={route !== 'home'}>
       <header className="landing-top">
-        <a className="landing-name" {...linkTo('home')}>
-          <Text as="h1" size="large" weight="medium" tone="strong">
-            Mike O’Brien
-          </Text>
-        </a>
+        <Name page={route !== 'home'} color={PAGES.find((p) => p.route === route)?.color ?? null} />
         <nav ref={navRef} className="landing-nav" aria-label="Pages">
           <span ref={barRef} className="landing-nav-bar" aria-hidden="true" />
           {PAGES.map((p) => (
