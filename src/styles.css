@@ -89,7 +89,7 @@ body {
 }
 
 .landing-nav a {
-  color: var(--ygg-text-muted, rgba(255, 255, 255, 0.7));
+  color: var(--ygg-text-strong);
   text-decoration: none;
   font-size: 1.05rem;
   font-weight: 500;
@@ -97,10 +97,6 @@ body {
   transition: color 200ms ease;
 }
 
-.landing-nav a:hover,
-.landing-nav a[aria-current='page'] {
-  color: var(--ygg-text-strong);
-}
 
 /* The sliding underline (placed by Landing.tsx), with a little spring as it lands. */
 .landing-nav-bar {
@@ -116,6 +112,7 @@ body {
   transition:
     transform 450ms cubic-bezier(0.34, 1.4, 0.64, 1),
     width 450ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    background-color 450ms ease,
     opacity 250ms ease;
 }
 

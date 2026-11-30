@@ -1,12 +1,17 @@
+import { pastel } from './palette';
 import { useEffect, useState } from 'react';
 
 export type Route = 'home' | 'about' | 'art' | 'projects' | 'resume';
 
-export const PAGES: { route: Exclude<Route, 'home'>; label: string }[] = [
-  { route: 'about', label: 'About' },
-  { route: 'projects', label: 'Projects' },
-  { route: 'art', label: 'Art' },
-  { route: 'resume', label: 'Resume' },
+/**
+ * Each page's colour, from the terrain's pastel spectrum so it matches the contour lines: the
+ * nav underline takes it while the page is open, and so does the page heading.
+ */
+export const PAGES: { route: Exclude<Route, 'home'>; label: string; color: string }[] = [
+  { route: 'about', label: 'About', color: pastel(0.6) }, // blue
+  { route: 'projects', label: 'Projects', color: pastel(0.36) }, // green
+  { route: 'art', label: 'Art', color: pastel(0.15) }, // yellow
+  { route: 'resume', label: 'Resume', color: pastel(0.93) }, // pink
 ];
 
 export const pathFor = (r: Route) => (r === 'home' ? '/' : `/${r}`);

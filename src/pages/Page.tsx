@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Heading } from '@mozabes/ygg-ui';
+import { PAGES } from '../route';
 import './pages.css';
 
 /**
@@ -10,7 +11,12 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   return (
     <main className="page">
       <div className="page-column">
-        <Heading level={1} display className="page-title">
+        <Heading
+          level={1}
+          display
+          className="page-title"
+          style={{ color: PAGES.find((p) => p.label === title)?.color }}
+        >
           {title}
         </Heading>
         {children}

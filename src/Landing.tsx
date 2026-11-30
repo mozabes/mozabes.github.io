@@ -29,6 +29,7 @@ export function Landing({ visible, route }: { visible: boolean; route: Route }) 
       const appearing = bar.style.opacity !== '1';
       if (appearing) bar.style.transition = 'none';
       bar.style.transform = `translateX(${a.offsetLeft}px)`;
+      bar.style.background = a.dataset.color ?? '';
       bar.style.width = `${a.offsetWidth}px`;
       bar.style.top = `${a.offsetTop + a.offsetHeight}px`;
       if (appearing) {
@@ -54,7 +55,12 @@ export function Landing({ visible, route }: { visible: boolean; route: Route }) 
         <nav ref={navRef} className="landing-nav" aria-label="Pages">
           <span ref={barRef} className="landing-nav-bar" aria-hidden="true" />
           {PAGES.map((p) => (
-            <a key={p.route} {...linkTo(p.route)} aria-current={route === p.route ? 'page' : undefined}>
+            <a
+              key={p.route}
+              {...linkTo(p.route)}
+              aria-current={route === p.route ? 'page' : undefined}
+              data-color={p.color}
+            >
               {p.label}
             </a>
           ))}
