@@ -12,8 +12,8 @@ import { linkTo } from './route';
  */
 
 /** Monogram disc size, also the cut-out M's size relative to the disc (SVG units of 100). */
-const M_SIZE = 46;
-const FOLD_MS = 1000;
+const M_SIZE = 54;
+const FOLD_MS = 900;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Glyph {
@@ -53,6 +53,7 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
   const fadeRefs = useRef<HTMLSpanElement[]>([]);
   const mono = useRef<HTMLSpanElement>(null);
   const disc = useRef<SVGSVGElement>(null);
+  const cut = useRef<SVGTextElement>(null);
   const wasPage = useRef(page);
   const [shown, setShown] = useState(color);
 
@@ -60,49 +61,52 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
   useLayoutEffect(() => {
     if (wasPage.current === page) return;
     wasPage.current = page;
-    const els = [h1.current, mRef.current, oRef.current, mono.current];
+    const els = [h1.current, mRef.current, oRef.current, mono.current, cut.current];
     if (els.some((e) => !e) || reducedMotion()) return;
 
     const o = glyphBox(oRef.current!);
     const m = glyphBox(mRef.current!);
-    const monoRect = mono.current!.getBoundingClientRect();
+    const r = mono.current!.getBoundingClientRect();
+    const end = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: r.width };
 
-    // The O's ink as a disc: the monogram starts there, at that size.
-    const d = Math.max(o.w, o.h);
-    const s = d / monoRect.width;
-    const discAtO = `translate(${o.cx - (monoRect.left + monoRect.width / 2)}px, ${o.cy - (monoRect.top + monoRect.height / 2)}px) scale(${s})`;
-
-    // The text M, moved and scaled to where the cut-out M sits inside that disc.
-    const mScale = ((M_SIZE / 100) * d) / m.fontSize;
-    const mRect = mRef.current!.getBoundingClientRect();
-    mRef.current!.style.transformOrigin = `${m.cx - mRect.left}px ${m.cy - mRect.top}px`;
-    const mInO = `translate(${o.cx - m.cx}px, ${o.cy - m.cy}px) scale(${mScale})`;
-
-    const opts: KeyframeAnimationOptions = {
-      duration: FOLD_MS,
-      direction: page ? 'normal' : 'reverse',
-      easing: 'linear',
+    // Everything travels together on one curve: the O flies to the disc's spot and grows or
+    // shrinks to its size, the disc rides along with it (starting at the O's ink size), and the
+    // M heads straight for the disc centre while shrinking to the cut-out's size. Because every
+    // transform shares the same progress, the M glides into the O on the way, not before.
+    const dO = Math.max(o.w, o.h);
+    const pin = (el: HTMLElement, g: Glyph) => {
+      const b = el.getBoundingClientRect();
+      el.style.transformOrigin = `${g.cx - b.left}px ${g.cy - b.top}px`;
     };
-    const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    const spring = 'cubic-bezier(0.34, 1.3, 0.64, 1)';
+    pin(oRef.current!, o);
+    pin(mRef.current!, m);
+    const oEnd = `translate(${end.cx - o.cx}px, ${end.cy - o.cy}px) scale(${end.d / dO})`;
+    const mEnd = `translate(${end.cx - m.cx}px, ${end.cy - m.cy}px) scale(${((M_SIZE / 100) * end.d) / m.fontSize})`;
+    const discStart = `translate(${o.cx - end.cx}px, ${o.cy - end.cy}px) scale(${dO / end.d})`;
 
+    const dir: PlaybackDirection = page ? 'normal' : 'reverse';
+    const move: KeyframeAnimationOptions = { duration: FOLD_MS, direction: dir, easing: 'cubic-bezier(0.55, 0, 0.15, 1)' };
+    const fade: KeyframeAnimationOptions = { duration: FOLD_MS, direction: dir, easing: 'linear' };
+
+    // Motion: one easing for every transform.
+    oRef.current!.animate([{ transform: 'none' }, { transform: oEnd }], move);
+    mRef.current!.animate([{ transform: 'none' }, { transform: mEnd }], move);
+    mono.current!.animate([{ transform: discStart }, { transform: 'none' }], move);
+
+    // Opacity, on its own linear clock so it never bends the motion: the rest of the name melts
+    // away early, the disc fills in over the O as it flies, and the white M hands over to the
+    // cut-out just before landing.
     for (const f of fadeRefs.current) {
-      f.animate([{ opacity: 1 }, { opacity: 0, offset: 0.22 }, { opacity: 0 }], opts);
+      f.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], fade);
     }
-    mRef.current!.animate(
-      [{ transform: 'none', easing: ease }, { transform: mInO, offset: 0.4 }, { transform: mInO }],
-      opts,
-    );
-    h1.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.56 }, { opacity: 0 }], opts);
-    mono.current!.animate(
-      [
-        { opacity: 0, transform: discAtO },
-        { opacity: 0, transform: discAtO, offset: 0.4 },
-        { opacity: 1, transform: discAtO, offset: 0.54, easing: page ? spring : ease },
-        { opacity: 1, transform: 'none' },
-      ],
-      opts,
-    );
+    mono.current!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], fade);
+    oRef.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], fade);
+    // The disc stays solid in flight (its cut-out hidden), so there's only ever one M on screen;
+    // the white M hands over to the cut-out in the last stretch, once it's sitting in place.
+    mRef.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.72 }, { opacity: 0, offset: 0.92 }, { opacity: 0 }], fade);
+    cut.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.92 }, { opacity: 1 }], fade);
+    // The heading itself is hidden on pages; keep it visible while its letters are in flight.
+    h1.current!.animate([{ opacity: 1 }, { opacity: 1, offset: 0.99 }, { opacity: 0 }], fade);
   }, [page]);
 
   // Page to page: spin the disc edge-on, swap the colour, spin back.
@@ -149,7 +153,7 @@ export function Name({ page, color }: { page: boolean; color: string | null }) {
         <svg ref={disc} viewBox="0 0 100 100" style={{ color: shown ?? undefined }}>
           <mask id={maskId}>
             <rect width="100" height="100" fill="white" />
-            <text x="50" y={50 + M_SIZE * 0.36} textAnchor="middle" fontSize={M_SIZE} fill="black">
+            <text ref={cut} x="50" y={50 + M_SIZE * 0.36} textAnchor="middle" fontSize={M_SIZE} fill="black">
               M
             </text>
           </mask>
