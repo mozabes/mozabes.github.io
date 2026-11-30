@@ -19,6 +19,14 @@ const T = {
 };
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/**
+ * Progress through the O zoom, on a log scale (the scale is `max ** zoomCurve(p)`, so equal steps
+ * read as equal forward speed). It sets off at once, then accelerates hard, ending about 13x
+ * faster than it starts: the rush of flying through. (Plain p² started from a standstill and
+ * only reached 2x, which felt like a slow push.)
+ */
+const zoomCurve = (p: number) => 0.25 * p + 0.75 * p ** 4;
 const EASE_IN = 'cubic-bezier(0.7, 0, 0.84, 0)';
 
 /** An underdamped spring (about 15% overshoot, settled by the end) as a CSS linear() easing. */
@@ -218,11 +226,11 @@ export function Intro({ onDone }: IntroProps) {
     // Driven from one rAF loop that writes both transforms in the same frame: as separate
     // animations the mask and the O could land on different frames, and at this scale a frame's
     // difference shows the hole sliding off the letter. The scale grows geometrically, which reads
-    // as flying forward at a steadily increasing speed.
+    // as flying forward; `zoomCurve` shapes how that speed builds.
     let zoomRaf = 0;
     let zoomStart = 0;
     const setZoom = (p: number) => {
-      const t = about(cx, cy, Math.pow(scale, p * p));
+      const t = about(cx, cy, Math.pow(scale, zoomCurve(p)));
       holeFlyRef.current?.style.setProperty('transform', t);
       oFlyRef.current?.style.setProperty('transform', t);
     };
