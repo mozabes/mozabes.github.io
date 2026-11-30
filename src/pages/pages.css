@@ -49,6 +49,29 @@
   line-height: 1.6;
 }
 
+/* About: "What I'm…" */
+.now {
+  margin-top: 3rem;
+}
+
+.now-heading {
+  margin: 0 0 1.25rem;
+}
+
+.now-list {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+}
+
+.now-group dt {
+  margin-bottom: 0.3rem;
+}
+
+.now-group dd {
+  margin: 0.15rem 0 0;
+}
+
 /* Projects */
 .project-list {
   display: grid;
