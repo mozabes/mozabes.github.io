@@ -24,7 +24,10 @@ const PROJECTS: Project[] = [
     blurb:
       'My React design system: about 100 components, a generated design-token system and swappable themes, with no dependencies beyond React. It leans on the platform (native popovers, CSS anchor positioning, <dialog>), so there are no portals or z-index wars, and every widget is fully keyboard-navigable. This site is built with it.',
     tags: ['React', 'CSS Modules', 'Design tokens', 'Storybook'],
-    links: [],
+    links: [
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-ui/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-ui' },
+    ],
   },
   {
     name: 'YggMe',
@@ -55,6 +58,80 @@ const PROJECTS: Project[] = [
     links: [
       { label: 'Play', href: 'https://yggbowl.mikeobrien.io' },
       { label: 'GitHub', href: 'https://github.com/mozabes/yggbowl' },
+    ],
+  },
+  {
+    name: 'Lattice',
+    blurb:
+      'A twin-stick neon arena shooter in the Geometry Wars mould. Every visual is a 2D signed-distance field: a spring-mass grid that warps under explosions, instanced SDF enemies and HDR bloom. It has Survival, Unarmed and Blitz modes, plus Waveform, where any audio file you load becomes the level.',
+    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
+    links: [
+      { label: 'Play', href: 'https://mozabes.github.io/geometry-wars/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/geometry-wars' },
+    ],
+    note: 'Needs a WebGPU browser: Chrome or Edge.',
+  },
+  {
+    name: 'Warhawk',
+    blurb:
+      'Arcade air combat, a rough draft but playable. Waves of AI jets over a raymarched island range, with VTOL hover and jet modes, cannons, lock-on missiles, flares, barrel rolls and a radar HUD. Gamepad first, menus included.',
+    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
+    links: [
+      { label: 'Play', href: 'https://mozabes.github.io/warhawk/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/warhawk' },
+    ],
+    note: 'Needs a WebGPU browser: Chrome or Edge.',
+  },
+  {
+    name: 'Galewing',
+    blurb:
+      'A vertical shmup with a storybook look. One full stage, Windward Vale, from sea and coast through village, forest and highlands to a sea of clouds, with a midboss and a boss. The world is raymarched in a toon style, the actors are SDFs, and the music and effects are synthesised.',
+    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
+    links: [
+      { label: 'Play', href: 'https://mozabes.github.io/galewing/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/galewing' },
+    ],
+    note: 'Needs a WebGPU browser: Chrome or Edge.',
+  },
+  {
+    name: 'ygg-drop',
+    blurb:
+      'A MilkDrop-style music visualizer on WebGPU with a live code editor beside it. Every preset is a few lines of JS that turn audio into motion, plus WGSL shaders for the feedback warp and the final composite, and edits show up as you type. Drop in a song, use the microphone, or capture a browser tab.',
+    tags: ['WebGPU', 'WGSL', 'React', 'CodeMirror'],
+    links: [
+      { label: 'Open', href: 'https://mozabes.github.io/ygg-drop/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-drop' },
+    ],
+    note: 'Needs a WebGPU browser: Chrome or Edge.',
+  },
+  {
+    name: 'Mandelbulb',
+    blurb:
+      'A real-time fractal explorer and video renderer, after Mandelbulber. Hold still and the image refines progressively with anti-aliasing, depth of field, soft shadows and ray-traced ambient occlusion; move and it drops to a fast preview. Mandelbulb and Mandelbox formulas, each with a Julia mode.',
+    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
+    links: [
+      { label: 'Open', href: 'https://mozabes.github.io/mandelbulb/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/mandelbulb' },
+    ],
+    note: 'Needs a WebGPU browser: Chrome or Edge.',
+  },
+  {
+    name: 'ygg-engine',
+    blurb:
+      'The shared runtime under my WebGPU projects: device setup, rAF and fixed-step loops, keyboard, mouse and gamepad input, HDR bloom, dynamic resolution, persisted settings and a small synth audio engine. Each subsystem is its own import and tree-shakes out when unused.',
+    tags: ['WebGPU', 'TypeScript', 'Vitest'],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-engine' },
+    ],
+  },
+  {
+    name: 'ygg-animation',
+    blurb:
+      'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web.',
+    tags: ['TypeScript', 'FlatBuffers', 'Canvas 2D', 'Storybook'],
+    links: [
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
     ],
   },
 ];
