@@ -22,13 +22,24 @@ const PROJECTS: Project[] = [
     note: 'Photos coming soon.',
   },
   {
-    name: 'YggUI',
+    name: 'ygg-ui',
     blurb:
       'My React design system: about 100 components, a generated design-token system and swappable themes, with no dependencies beyond React. It leans on the platform (native popovers, CSS anchor positioning, <dialog>), so there are no portals or z-index wars, and every widget is fully keyboard-navigable. This site is built with it.',
     tags: ['React', 'CSS Modules', 'Design tokens', 'Storybook'],
     links: [
       { label: 'Storybook', href: 'https://mozabes.github.io/ygg-ui/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-ui' },
+    ],
+  },
+  {
+    name: 'ygg-animation',
+    blurb:
+      'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web. A Rust runtime plays the same files on the CPU or the GPU (wgpu), golden-frame tested against the TypeScript player.',
+    tags: ['TypeScript', 'Rust', 'FlatBuffers', 'wgpu', 'Canvas 2D'],
+    links: [
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
+      { label: 'Rust runtime', href: 'https://github.com/mozabes/ygg-animation-rs' },
     ],
   },
   {
@@ -42,9 +53,9 @@ const PROJECTS: Project[] = [
     ],
   },
   {
-    name: 'YggMe',
+    name: 'ygg-me',
     blurb: [
-      'My personal life dashboard, and the project that does the most. My notes live in an Obsidian vault of plain Markdown files, and YggMe is a fast, friendly app over the top of them: there is no database, the vault is the source of truth, and I can still hand-edit anything in Obsidian without the two ever clobbering each other.',
+      'My personal life dashboard, and the project that does the most. My notes live in an Obsidian vault of plain Markdown files, and ygg-me is a fast, friendly app over the top of them: there is no database, the vault is the source of truth, and I can still hand-edit anything in Obsidian without the two ever clobbering each other.',
       'The dashboard pulls the day together: open todos, today’s health and nutrition logs, and the workout planned for that weekday, with exercises linked to a library of muscles and equipment. Todos carry descriptions and checklists; health, nutrition and workout logs are tracked over time.',
       'Beyond that it keeps my recipes, my contacts, and drag-and-drop rankings of the films and games I love. It browses my photo, movie and TV libraries straight off a home media drive, with a virtualised photo grid that stays smooth however large the library gets.',
       'It’s built to run on my own machine behind Google sign-in, with nginx and oauth2-proxy in front and the app bound to localhost.',
@@ -60,41 +71,26 @@ const PROJECTS: Project[] = [
     links: [],
   },
   {
-    name: 'Games',
-    blurb:
-      'Two party games for a room full of phones, and three WebGPU games built on my own engine, where everything on screen is a signed-distance field or raymarched.',
-    items: [
-      { name: 'Yggster', text: 'Music timeline party game. Place each song by its year; Claude builds printable card decks with QR codes.', href: 'https://yggster.mikeobrien.io' },
-      { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://yggbowl.mikeobrien.io' },
-      { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://mozabes.github.io/geometry-wars/' },
-      { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://mozabes.github.io/galewing/' },
-      { name: 'Warhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/warhawk/' },
-    ],
-    tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
-    links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
-    note: 'Lattice, Galewing and Warhawk need a WebGPU browser: Chrome or Edge.',
-  },
-  {
     name: 'ygg-drop',
     blurb:
       'A MilkDrop-style music visualizer on WebGPU with a live code editor beside it. Every preset is a few lines of JS that turn audio into motion, plus WGSL shaders for the feedback warp and the final composite, and edits show up as you type. Drop in a song, use the microphone, or capture a browser tab.',
     tags: ['WebGPU', 'WGSL', 'React', 'CodeMirror'],
     links: [
       { label: 'Open', href: 'https://mozabes.github.io/ygg-drop/' },
+      { label: 'Docs', href: 'https://mozabes.github.io/ygg-drop/docs/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-drop' },
     ],
-    note: 'Needs a WebGPU browser: Chrome or Edge.',
   },
   {
-    name: 'Mandelbulb',
+    name: 'ygg-bulb',
     blurb:
       'A real-time fractal explorer and video renderer, after Mandelbulber. Hold still and the image refines progressively with anti-aliasing, depth of field, soft shadows and ray-traced ambient occlusion; move and it drops to a fast preview. Mandelbulb and Mandelbox formulas, each with a Julia mode.',
     tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
     links: [
       { label: 'Open', href: 'https://mozabes.github.io/mandelbulb/' },
+      { label: 'Docs', href: 'https://mozabes.github.io/mandelbulb/docs/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/mandelbulb' },
     ],
-    note: 'Needs a WebGPU browser: Chrome or Edge.',
   },
   {
     name: 'ygg-engine',
@@ -106,15 +102,18 @@ const PROJECTS: Project[] = [
     ],
   },
   {
-    name: 'ygg-animation',
+    name: 'Games',
     blurb:
-      'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web. A Rust runtime plays the same files on the CPU or the GPU (wgpu), golden-frame tested against the TypeScript player.',
-    tags: ['TypeScript', 'Rust', 'FlatBuffers', 'wgpu', 'Canvas 2D'],
-    links: [
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
-      { label: 'Rust runtime', href: 'https://github.com/mozabes/ygg-animation-rs' },
+      'Two party games for a room full of phones, and three WebGPU games built on my own engine, where everything on screen is a signed-distance field or raymarched.',
+    items: [
+      { name: 'Yggster', text: 'Music timeline party game. Place each song by its year; Claude builds printable card decks with QR codes.', href: 'https://yggster.mikeobrien.io' },
+      { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://yggbowl.mikeobrien.io' },
+      { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://mozabes.github.io/geometry-wars/' },
+      { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://mozabes.github.io/galewing/' },
+      { name: 'Webhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/warhawk/' },
     ],
+    tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
+    links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
   },
 ];
 
