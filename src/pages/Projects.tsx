@@ -7,6 +7,8 @@ interface Project {
   blurb: string | string[];
   tags: string[];
   links: { label: string; href: string }[];
+  /** For an entry that groups several things (the games): one short line each, with its link. */
+  items?: { name: string; text: string; href: string }[];
   note?: string;
 }
 
@@ -30,6 +32,16 @@ const PROJECTS: Project[] = [
     ],
   },
   {
+    name: 'ygg-charts',
+    blurb:
+      'A chart library drawn on the GPU: 35 chart types rendered with WebGPU, falling back to Canvas 2D, with no dependencies and wrappers for React, Vue, Solid and Svelte. Axis text, tooltips, keyboard focus and data tables stay in the DOM so they read and navigate properly. It is themed with CSS variables and, if you want, your own WGSL shaders for how a mark is filled.',
+    tags: ['WebGPU', 'WGSL', 'Canvas 2D', 'TypeScript'],
+    links: [
+      { label: 'Docs', href: 'https://mozabes.github.io/ygg-charts/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' },
+    ],
+  },
+  {
     name: 'YggMe',
     blurb: [
       'My personal life dashboard, and the project that does the most. My notes live in an Obsidian vault of plain Markdown files, and YggMe is a fast, friendly app over the top of them: there is no database, the vault is the source of truth, and I can still hand-edit anything in Obsidian without the two ever clobbering each other.',
@@ -41,57 +53,26 @@ const PROJECTS: Project[] = [
     links: [],
   },
   {
-    name: 'Yggster',
+    name: 'Huddle',
     blurb:
-      'A music timeline party game. Hear a song, then place it on your timeline by the year it came out; the first to ten cards wins. It also generates printable, double-sided card decks: Claude picks the songs, each card gets a QR code that plays the track.',
-    tags: ['React', 'WebSockets', 'Node', 'Claude API'],
-    links: [
-      { label: 'Play', href: 'https://yggster.mikeobrien.io' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/yggster' },
-    ],
+      'A youth soccer team app for coaches and parents, built for my kid’s under-7 team. Schedule with RSVPs and a calendar feed, a lineup planner on a pitch graphic that handles substitutions across the quarters, game-day mode, stats, a message board and notes. Phone first.',
+    tags: ['React', 'Hono', 'Postgres', 'Better Auth'],
+    links: [],
   },
   {
-    name: 'YggBowl',
+    name: 'Games',
     blurb:
-      'A phone-passing party game, also known as Salad Bowl or Fishbowl. Everyone writes words into the bowl, then teams race through rounds of Taboo, charades and one-word clues. Real-time lobbies over Socket.IO, built for one phone passed around the room.',
-    tags: ['React', 'Socket.IO', 'Node', 'TypeScript'],
-    links: [
-      { label: 'Play', href: 'https://yggbowl.mikeobrien.io' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/yggbowl' },
+      'Two party games for a room full of phones, and three WebGPU games built on my own engine, where everything on screen is a signed-distance field or raymarched.',
+    items: [
+      { name: 'Yggster', text: 'Music timeline party game. Place each song by its year; Claude builds printable card decks with QR codes.', href: 'https://yggster.mikeobrien.io' },
+      { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://yggbowl.mikeobrien.io' },
+      { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://mozabes.github.io/geometry-wars/' },
+      { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://mozabes.github.io/galewing/' },
+      { name: 'Warhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/warhawk/' },
     ],
-  },
-  {
-    name: 'Lattice',
-    blurb:
-      'A twin-stick neon arena shooter in the Geometry Wars mould. Every visual is a 2D signed-distance field: a spring-mass grid that warps under explosions, instanced SDF enemies and HDR bloom. It has Survival, Unarmed and Blitz modes, plus Waveform, where any audio file you load becomes the level.',
-    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
-    links: [
-      { label: 'Play', href: 'https://mozabes.github.io/geometry-wars/' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/geometry-wars' },
-    ],
-    note: 'Needs a WebGPU browser: Chrome or Edge.',
-  },
-  {
-    name: 'Warhawk',
-    blurb:
-      'Arcade air combat, a rough draft but playable. Waves of AI jets over a raymarched island range, with VTOL hover and jet modes, cannons, lock-on missiles, flares, barrel rolls and a radar HUD. Gamepad first, menus included.',
-    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
-    links: [
-      { label: 'Play', href: 'https://mozabes.github.io/warhawk/' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/warhawk' },
-    ],
-    note: 'Needs a WebGPU browser: Chrome or Edge.',
-  },
-  {
-    name: 'Galewing',
-    blurb:
-      'A vertical shmup with a storybook look. One full stage, Windward Vale, from sea and coast through village, forest and highlands to a sea of clouds, with a midboss and a boss. The world is raymarched in a toon style, the actors are SDFs, and the music and effects are synthesised.',
-    tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
-    links: [
-      { label: 'Play', href: 'https://mozabes.github.io/galewing/' },
-      { label: 'GitHub', href: 'https://github.com/mozabes/galewing' },
-    ],
-    note: 'Needs a WebGPU browser: Chrome or Edge.',
+    tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
+    links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
+    note: 'Lattice, Galewing and Warhawk need a WebGPU browser: Chrome or Edge.',
   },
   {
     name: 'ygg-drop',
@@ -127,11 +108,12 @@ const PROJECTS: Project[] = [
   {
     name: 'ygg-animation',
     blurb:
-      'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web.',
-    tags: ['TypeScript', 'FlatBuffers', 'Canvas 2D', 'Storybook'],
+      'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web. A Rust runtime plays the same files on the CPU or the GPU (wgpu), golden-frame tested against the TypeScript player.',
+    tags: ['TypeScript', 'Rust', 'FlatBuffers', 'wgpu', 'Canvas 2D'],
     links: [
       { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
+      { label: 'Rust runtime', href: 'https://github.com/mozabes/ygg-animation-rs' },
     ],
   },
 ];
@@ -150,6 +132,20 @@ export function Projects() {
                 {para}
               </Text>
             ))}
+            {p.items && (
+              <ul className="project-items">
+                {p.items.map((it) => (
+                  <li key={it.name}>
+                    <a href={it.href} target="_blank" rel="noreferrer">
+                      <strong>{it.name}</strong> ↗
+                    </a>
+                    <Text as="span" tone="muted">
+                      {it.text}
+                    </Text>
+                  </li>
+                ))}
+              </ul>
+            )}
             {p.tags.length > 0 && (
               <div className="project-tags">
                 {p.tags.map((t) => (

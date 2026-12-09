@@ -3,7 +3,7 @@
 The personal site at mikeobrien.io. An intro ("Hi! / I'm Mike / O'Brien", white type with the O as a
 window onto the page) flies through the O, revealing a raymarched terrain drawn as glowing
 topographic contour lines. Name top-left, GitHub / LinkedIn / email bottom-right. From there the
-nav leads to About, Projects, Art and Resume; the terrain lowers on a spring as a page opens.
+nav leads to About, Projects, Art and Work; the terrain lowers on a spring as a page opens.
 
 ```bash
 npm install
@@ -17,8 +17,12 @@ npm run build    # dist/, served statically by ygg-platform
   dent, fade-in, visibility pause). The shape is saved in `public/terrain.json`.
 - `src/pages/`: the pages. `Projects.tsx` holds the project list and `About.tsx` the
   "What I'm…" list; edit those arrays to change the content.
-- `src/route.ts`: client-side routing (`/about`, `/projects`, `/art`, `/resume`) with pushState, no router.
+- `src/route.ts`: client-side routing (`/about`, `/projects`, `/art`, `/work`) with pushState, no router.
 - `src/links.ts`: where the buttons point.
+- `src/pages/Work.tsx`: the highlight reel (one line, headline numbers and media per role; media
+  files in `public/work/`). Its download button serves `public/resume.pdf`, built from the data in
+  `scripts/resume.mjs` with `npm run resume` (headless chromium). The PDF is public, so no street
+  address or phone.
 
 Dev-only routes, dropped from production builds:
 

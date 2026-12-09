@@ -6,9 +6,9 @@ import { routeFromPath, useRoute, type Route } from './route';
 import { About } from './pages/About';
 import { Art } from './pages/Art';
 import { Projects } from './pages/Projects';
-import { Resume } from './pages/Resume';
+import { Work } from './pages/Work';
 
-const PAGE: Record<Exclude<Route, 'home'>, () => React.JSX.Element> = { about: About, art: Art, projects: Projects, resume: Resume };
+const PAGE: Record<Exclude<Route, 'home'>, () => React.JSX.Element> = { about: About, art: Art, projects: Projects, work: Work };
 
 export function App() {
   const route = useRoute();

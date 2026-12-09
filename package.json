@@ -6,11 +6,12 @@
     "dev": "vite --port 5190",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5190",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "resume": "node scripts/resume.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.0",
-    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-0.3.0.tgz",
+    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.5.1.tgz",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

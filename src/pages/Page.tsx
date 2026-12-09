@@ -7,10 +7,11 @@ import './pages.css';
  * A content page: a scrolling column in the empty sky above the lowered terrain. The scroller
  * stops short of the bottom ~12% of the screen (where the land is) and fades out at both ends.
  */
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+/** `wide` widens the column to the Work page's timeline width. */
+export function Page({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
     <main className="page">
-      <div className="page-column">
+      <div className="page-column" data-wide={wide || undefined}>
         <Heading
           level={1}
           display

@@ -1,16 +1,15 @@
-import { Text } from '@mozabes/ygg-ui';
-import { LINKS } from '../links';
-import { Page } from './Page';
+// Builds public/resume.pdf, the file behind the Work page's download button. Edit the data
+// here, then run `npm run resume` (needs chromium on PATH). Street address and phone are left
+// off on purpose: the PDF is public.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-interface Job {
-  title: string;
-  company: string;
-  years: string;
-  points: string[];
-}
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Drafted from the 2025 resume PDF. Street address and phone are left off on purpose (public site).
-const JOBS: Job[] = [
+const JOBS = [
   {
     title: 'Senior Software Engineer',
     company: 'Voxel51',
@@ -94,72 +93,60 @@ const JOBS: Job[] = [
 
 const SKILLS = ['TypeScript', 'React', 'WebGL', 'WebGPU', 'ThreeJS', 'GLSL', '3D Math', 'Web Performance', 'HTML', 'CSS', 'C++', 'Python', 'GraphQL', 'gRPC', 'SQL', 'Bash', 'Git', 'Agentic Coding'];
 
-export function Resume() {
-  return (
-    <Page title="Resume">
-      <Text size="large" tone="muted" className="resume-contact">
-        Prosper, Texas · <a href={LINKS.email}>michaelobriena@gmail.com</a> ·{' '}
-        <a href={LINKS.linkedin} target="_blank" rel="noreferrer">
-          LinkedIn
-        </a>
-      </Text>
+const EDUCATION = { school: 'Lehigh University', degree: 'B.S. Computer Science and Business', years: '2007 – 2011' };
 
-      <section className="resume-section">
-        <Text as="h2" size="xLarge" weight="semibold" tone="strong" className="resume-heading">
-          Experience
-        </Text>
-        {JOBS.map((j) => (
-          <article key={j.title + j.company} className="resume-job">
-            <div className="resume-job-head">
-              <Text as="h3" size="large" tone="strong">
-                <strong>{j.title}</strong>, {j.company}
-              </Text>
-              <Text tone="muted">{j.years}</Text>
-            </div>
-            <ul>
-              {j.points.map((pt) => (
-                <li key={pt}>
-                  <Text as="span">{pt}</Text>
-                </li>
-              ))}
-            </ul>
-          </article>
-        ))}
-      </section>
+const TALKS = [
+  {
+    title: 'Mixed Mode: Client-side compositing for the web',
+    where: 'JSConf 2015',
+    href: 'https://www.youtube.com/watch?v=5g3NUT8QGGg',
+    text: 'Unifying the coordinate systems and layout paradigms of every web rendering strategy.',
+  },
+];
 
-      <section className="resume-section">
-        <Text as="h2" size="xLarge" weight="semibold" tone="strong" className="resume-heading">
-          Education
-        </Text>
-        <div className="resume-job-head">
-          <Text size="large" tone="strong">
-            <strong>Lehigh University</strong>, B.S. Computer Science and Business
-          </Text>
-          <Text tone="muted">2007 – 2011</Text>
-        </div>
-      </section>
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const font = pathToFileURL(join(root, 'node_modules/@fontsource-variable/jost/files/jost-latin-wght-normal.woff2')).href;
 
-      <section className="resume-section">
-        <Text as="h2" size="xLarge" weight="semibold" tone="strong" className="resume-heading">
-          Skills
-        </Text>
-        <Text>{SKILLS.join(' · ')}</Text>
-      </section>
+const html = `<!doctype html><html><head><meta charset="utf-8"><title>Mike O’Brien – Resume</title><style>
+@font-face { font-family: Jost; src: url('${font}') format('woff2'); font-weight: 100 900; }
+@page { size: Letter; margin: 0.55in 0.6in; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 9.6pt/1.42 Jost, sans-serif; color: #1d1d22; }
+a { color: inherit; text-decoration: none; }
+header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5pt solid #1d1d22; padding-bottom: 6pt; }
+h1 { margin: 0; font-size: 24pt; font-weight: 600; letter-spacing: -0.02em; }
+.contact { color: #55555f; text-align: right; }
+h2 { margin: 14pt 0 5pt; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #c2457a; }
+.job { break-inside: avoid; margin-bottom: 8pt; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12pt; }
+.head b { font-weight: 600; font-size: 10.5pt; }
+.years { color: #55555f; white-space: nowrap; }
+ul { margin: 2pt 0 0; padding-left: 12pt; }
+li { margin: 1.5pt 0; }
+p { margin: 2pt 0 0; }
+</style></head><body>
+<header>
+  <h1>Mike O’Brien</h1>
+  <div class="contact">Prosper, Texas · <a href="mailto:michaelobriena@gmail.com">michaelobriena@gmail.com</a><br>
+  <a href="https://mikeobrien.io">mikeobrien.io</a> · <a href="https://www.linkedin.com/in/michaelobriena/">linkedin.com/in/michaelobriena</a> · <a href="https://github.com/mozabes">github.com/mozabes</a></div>
+</header>
+<h2>Experience</h2>
+${JOBS.map((j) => `<section class="job"><div class="head"><span><b>${esc(j.title)}</b>, ${esc(j.company)}</span><span class="years">${j.years}</span></div>
+<ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>`).join('\n')}
+<h2>Education</h2>
+<div class="head"><span><b>${EDUCATION.school}</b>, ${EDUCATION.degree}</span><span class="years">${EDUCATION.years}</span></div>
+<h2>Skills</h2>
+<p>${SKILLS.join(' · ')}</p>
+<h2>Talks</h2>
+${TALKS.map((t) => `<div class="job"><div class="head"><a href="${t.href}"><b>${esc(t.title)}</b></a><span class="years">${t.where}</span></div><p>${esc(t.text)}</p></div>`).join('')}
+</body></html>`;
 
-      <section className="resume-section">
-        <Text as="h2" size="xLarge" weight="semibold" tone="strong" className="resume-heading">
-          Talks
-        </Text>
-        <div className="resume-job-head">
-          <Text size="large" tone="strong">
-            <a href="https://www.youtube.com/watch?v=5g3NUT8QGGg" target="_blank" rel="noreferrer">
-              <strong>Mixed Mode: Client-side compositing for the web</strong>
-            </a>
-          </Text>
-          <Text tone="muted">JSConf 2015</Text>
-        </div>
-        <Text>Unifying the coordinate systems and layout paradigms of every web rendering strategy.</Text>
-      </section>
-    </Page>
-  );
-}
+const dir = mkdtempSync(join(tmpdir(), 'resume-'));
+const page = join(dir, 'resume.html');
+writeFileSync(page, html);
+const out = join(root, 'public/resume.pdf');
+execFileSync(process.env.CHROMIUM ?? 'chromium', [
+  '--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${join(dir, 'profile')}`,
+  `--print-to-pdf=${out}`, pathToFileURL(page).href,
+], { stdio: 'ignore' });
+console.log(`wrote ${out}`);
