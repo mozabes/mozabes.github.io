@@ -78,6 +78,7 @@ const PROJECTS: Project[] = [
   },
   {
     name: 'Huddle',
+    media: [shot('huddle.mp4', 'Huddle with a made-up team: answering a game RSVP, auto-filling a fair lineup, stepping through a past game quarter by quarter on the pitch, then team stats and the message board.')],
     blurb:
       'A youth soccer team app for coaches and parents, built for my kid’s under-7 team. Schedule with RSVPs and a calendar feed, a lineup planner on a pitch graphic that handles substitutions across the quarters, game-day mode, stats, a message board and notes. Phone first.',
     tags: ['React', 'Hono', 'Postgres', 'Better Auth'],
