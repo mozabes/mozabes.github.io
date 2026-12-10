@@ -130,6 +130,11 @@ const PROJECTS: Project[] = [
   },
   {
     name: 'ygg-nba',
+    media: [
+      shot('ygg-nba-day.webp', 'A day in ygg-nba following the Knicks: their loss to the Wizards first under Your teams, then the rest of the league’s finals with highlight links.'),
+      shot('ygg-nba-box.webp', 'The Knicks’ player box score from their game against the Wizards, starters and bench.'),
+      shot('ygg-nba-log.webp', 'The Knicks’ game log: date, opponent with logo, result, score, record and a highlights link per game.'),
+    ],
     blurb:
       'NBA games, and where to watch them tonight. Follow your teams and they come first; tell it your TV market and the services you pay for, and each game resolves to League Pass, Prime Video, or the local channel it is blacked out to. Standings, line scores, player box scores, and the NBA’s full-game highlights matched to each game from its YouTube uploads. A small server keeps itself in sync on its own schedule, polling every 30 seconds only while games are live. Laid out like a newspaper sports section, dark by default.',
     tags: ['React', 'Hono', 'SQLite', 'YouTube Data API', 'ygg-ui'],
