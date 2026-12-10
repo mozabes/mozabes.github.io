@@ -273,6 +273,11 @@ export function Work() {
         <Text size="xLarge" tone="strong">
           I get browsers to draw things they weren’t built for: animation, 3D, video, and the design systems around them.
         </Text>
+        <Text size="large">
+          Lately that has meant Physical AI: better visualization, annotation workflows, and faster querying and storage
+          for multimodal data, plus whatever else the job needs. I’ve fully embraced today’s high-velocity agentic
+          workflows, and I’ve never been more productive.
+        </Text>
         <Button href="/resume.pdf" download="Mike-OBrien-Resume.pdf" variant="default" size="large" pill>
           Download resume
         </Button>
