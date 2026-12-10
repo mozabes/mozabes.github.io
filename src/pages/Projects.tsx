@@ -128,6 +128,13 @@ const PROJECTS: Project[] = [
     tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
     links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
   },
+  {
+    name: 'ygg-nba',
+    blurb:
+      'NBA games, and where to watch them tonight. Follow your teams and they come first; tell it your TV market and the services you pay for, and each game resolves to League Pass, Prime Video, or the local channel it is blacked out to. Standings, line scores, player box scores, and the NBA’s full-game highlights matched to each game from its YouTube uploads. A small server keeps itself in sync on its own schedule, polling every 30 seconds only while games are live. Laid out like a newspaper sports section, dark by default.',
+    tags: ['React', 'Hono', 'SQLite', 'YouTube Data API', 'ygg-ui'],
+    links: [],
+  },
 ];
 
 export function Projects() {
