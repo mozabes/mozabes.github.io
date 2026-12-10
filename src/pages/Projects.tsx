@@ -131,7 +131,6 @@ const PROJECTS: Project[] = [
   {
     name: 'ygg-nba',
     media: [
-      shot('ygg-nba-day.webp', 'A day in ygg-nba following the Knicks: their loss to the Wizards first under Your teams, then the rest of the league’s finals with highlight links.'),
       shot('ygg-nba-game.webp', 'A ygg-nba game page: the Knicks’ 97–96 win over the Trail Blazers, with the NBA’s full-game highlights embedded below the score.'),
       shot('ygg-nba-box.webp', 'The Knicks’ player box score from their game against the Wizards, starters and bench.'),
     ],
