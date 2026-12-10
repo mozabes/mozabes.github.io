@@ -80,12 +80,27 @@
 /* Projects */
 .project-list {
   display: grid;
-  gap: 2.25rem;
+  gap: 7rem;
 }
 
 .project {
   display: grid;
-  gap: 0.75rem;
+  gap: 1.25rem;
+}
+
+/* Screenshots and loops, under the name and above the text. */
+.project-media {
+  overflow: hidden;
+  margin-block: 0.5rem;
+  border-radius: var(--ygg-border-radius-large);
+  background: color-mix(in srgb, black 40%, transparent);
+}
+
+.project-media img,
+.project-media video {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .project h2,

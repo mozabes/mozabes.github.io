@@ -10,7 +10,11 @@ interface Project {
   /** For an entry that groups several things (the games): one short line each, with its link. */
   items?: { name: string; text: string; href: string }[];
   note?: string;
+  /** Shown under the name. An .mp4 plays muted on a loop, with the .webp of the same name as its poster. */
+  media?: { src: string; alt: string }[];
 }
+
+const shot = (name: string, alt: string) => ({ src: `/projects/${name}`, alt });
 
 // Listed in this order on the page; sides alternate left, right, left…
 const PROJECTS: Project[] = [
@@ -23,37 +27,44 @@ const PROJECTS: Project[] = [
   },
   {
     name: 'ygg-ui',
+    media: [shot('ygg-ui-themes.mp4', 'The ygg-ui theming window switching between the Candy, Terminal, Editorial, Poster and default themes.')],
     blurb:
       'My React design system: about 100 components, a generated design-token system and swappable themes, with no dependencies beyond React. It leans on the platform (native popovers, CSS anchor positioning, <dialog>), so there are no portals or z-index wars, and every widget is fully keyboard-navigable. This site is built with it.',
     tags: ['React', 'CSS Modules', 'Design tokens', 'Storybook'],
     links: [
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-ui/' },
+      { label: 'Website', href: 'https://mozabes.github.io/ygg-ui/' },
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-ui/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-ui' },
     ],
   },
   {
     name: 'ygg-animation',
+    media: [shot('ygg-animation.mp4', 'Editing a ygg-animation file while it plays: the flower changes its petal count and colours as the text is typed, then five example animations.')],
     blurb:
       'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web. A Rust runtime plays the same files on the CPU or the GPU (wgpu), golden-frame tested against the TypeScript player.',
     tags: ['TypeScript', 'Rust', 'FlatBuffers', 'wgpu', 'Canvas 2D'],
     links: [
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/' },
+      { label: 'Website', href: 'https://mozabes.github.io/ygg-animation/' },
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
       { label: 'Rust runtime', href: 'https://github.com/mozabes/ygg-animation-rs' },
     ],
   },
   {
     name: 'ygg-charts',
+    media: [shot('ygg-charts.mp4', 'Six ygg-charts restyling live across four themes, then animated WGSL mark and plot shaders.')],
     blurb:
-      'A chart library drawn on the GPU: 35 chart types rendered with WebGPU, falling back to Canvas 2D, with no dependencies and wrappers for React, Vue, Solid and Svelte. Axis text, tooltips, keyboard focus and data tables stay in the DOM so they read and navigate properly. It is themed with CSS variables and, if you want, your own WGSL shaders for how a mark is filled.',
+      'A chart library drawn on the GPU: 35 chart types rendered with WebGPU, falling back to Canvas 2D, with no dependencies and wrappers for React, Vue, Solid and Svelte. Axis text, tooltips, keyboard focus and data tables stay in the DOM so they read and navigate properly. It is themed with CSS variables and, if you want, your own WGSL shaders for how a mark is filled. Its docs site is built entirely with ygg-ui.',
     tags: ['WebGPU', 'WGSL', 'Canvas 2D', 'TypeScript'],
     links: [
-      { label: 'Docs', href: 'https://mozabes.github.io/ygg-charts/' },
+      { label: 'Website', href: 'https://mozabes.github.io/ygg-charts/' },
+      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-charts/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' },
     ],
   },
   {
     name: 'ygg-me',
+    media: [shot('ygg-me.webp', 'The ygg-me music library: a grid of album covers with search and shuffle.')],
     blurb: [
       'My personal life dashboard, and the project that does the most. My notes live in an Obsidian vault of plain Markdown files, and ygg-me is a fast, friendly app over the top of them: there is no database, the vault is the source of truth, and I can still hand-edit anything in Obsidian without the two ever clobbering each other.',
       'The dashboard pulls the day together: open todos, today’s health and nutrition logs, and the workout planned for that weekday, with exercises linked to a library of muscles and equipment. Todos carry descriptions and checklists; health, nutrition and workout logs are tracked over time.',
@@ -72,6 +83,7 @@ const PROJECTS: Project[] = [
   },
   {
     name: 'ygg-drop',
+    media: [shot('ygg-drop.mp4', 'Eight ygg-drop presets, two seconds each: demo plasma, lava, mandala, kaleido, tube, spectrum rain, polar bars and ink.')],
     blurb:
       'A MilkDrop-style music visualizer on WebGPU with a live code editor beside it. Every preset is a few lines of JS that turn audio into motion, plus WGSL shaders for the feedback warp and the final composite, and edits show up as you type. Drop in a song, use the microphone, or capture a browser tab.',
     tags: ['WebGPU', 'WGSL', 'React', 'CodeMirror'],
@@ -83,6 +95,7 @@ const PROJECTS: Project[] = [
   },
   {
     name: 'ygg-bulb',
+    media: [shot('ygg-bulb.webp', 'A close view of a Mandelbulb rendered by ygg-bulb, with soft shadows and ambient occlusion.')],
     blurb:
       'A real-time fractal explorer and video renderer, after Mandelbulber. Hold still and the image refines progressively with anti-aliasing, depth of field, soft shadows and ray-traced ambient occlusion; move and it drops to a fast preview. Mandelbulb and Mandelbox formulas, each with a Julia mode.',
     tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
@@ -126,6 +139,15 @@ export function Projects() {
             <Text as="h2" size="2xLarge" weight="semibold" tone="strong">
               {p.name}
             </Text>
+            {p.media?.map((m) => (
+              <div key={m.src} className="project-media">
+                {m.src.endsWith('.mp4') ? (
+                  <video src={m.src} poster={m.src.replace(/\.mp4$/, '.webp')} aria-label={m.alt} autoPlay muted loop playsInline />
+                ) : (
+                  <img src={m.src} alt={m.alt} loading="lazy" />
+                )}
+              </div>
+            ))}
             {(Array.isArray(p.blurb) ? p.blurb : [p.blurb]).map((para) => (
               <Text key={para} size="large">
                 {para}
