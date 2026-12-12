@@ -126,7 +126,7 @@ const PROJECTS: Project[] = [
       { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://yggbowl.mikeobrien.io' },
       { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://mozabes.github.io/geometry-wars/' },
       { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://mozabes.github.io/galewing/' },
-      { name: 'Webhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/warhawk/' },
+      { name: 'Webhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/webhawk/' },
     ],
     tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
     links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
