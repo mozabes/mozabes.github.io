@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import './Intro.css';
+import { isTouchDevice, terrainReady } from '../terrain/ready';
 
 interface IntroProps {
   /** Called once the zoom has fully revealed the page (or the intro was skipped). */
@@ -8,6 +9,12 @@ interface IntroProps {
 
 /** Timing, in ms. Tuned by eye; tweak freely. */
 const T = {
+  // After the terrain's first frame: a breath before "Hi!", so it doesn't land on a page that's
+  // still loading. Phones get a longer one; they settle (address bar, shader compile) more slowly.
+  start: 350,
+  startTouch: 700,
+  // Longest to wait for the terrain before starting anyway.
+  readyTimeout: 2500,
   wordIn: 950,
   // Hi! · (beat) · I'm · Mike · O · 'Brien — a beat after "Hi!", then quick little steps.
   stagger: [0, 650, 800, 950, 1100],
@@ -15,18 +22,20 @@ const T = {
   // Words leave one at a time (Hi!, I'm, Mike, 'Brien), then the O carries us through.
   leave: 650,
   leaveStagger: 80,
-  zoom: 1050,
+  // Fraction of 'Brien's exit to wait before the O sets off.
+  oWait: 0.6,
+  zoom: 700,
 };
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 /**
  * Progress through the O zoom, on a log scale (the scale is `max ** zoomCurve(p)`, so equal steps
- * read as equal forward speed). It sets off at once, then accelerates hard, ending about 13x
+ * read as equal forward speed). It eases off slowly, then accelerates hard, ending about 37x
  * faster than it starts: the rush of flying through. (Plain p² started from a standstill and
  * only reached 2x, which felt like a slow push.)
  */
-const zoomCurve = (p: number) => 0.25 * p + 0.75 * p ** 4;
+const zoomCurve = (p: number) => 0.1 * p + 0.9 * p ** 4;
 const EASE_IN = 'cubic-bezier(0.7, 0, 0.84, 0)';
 
 /** An underdamped spring (about 15% overshoot, settled by the end) as a CSS linear() easing. */
@@ -130,7 +139,11 @@ export function Intro({ onDone }: IntroProps) {
   // Lay the words out from real glyph metrics once fonts are ready.
   useLayoutEffect(() => {
     let cancelled = false;
-    document.fonts.ready.then(() => {
+    const touch = isTouchDevice();
+    const timeout = new Promise<void>((r) => setTimeout(r, T.readyTimeout));
+    Promise.all([document.fonts.ready, Promise.race([terrainReady, timeout])])
+      .then(() => new Promise((r) => setTimeout(r, touch ? T.startTouch : T.start)))
+      .then(() => {
       const g = measure.current;
       if (!g || cancelled) return;
       const w = window.innerWidth;
@@ -221,7 +234,8 @@ export function Intro({ onDone }: IntroProps) {
     });
 
     // Last, the O: it and its window grow together until the window covers the screen.
-    const zoomAt = leaveAt + 4 * T.leaveStagger + 60;
+    // It waits until 'Brien (the last word out) is most of the way gone, then rushes.
+    const zoomAt = leaveAt + 3 * T.leaveStagger + T.leave * T.oWait;
     const scale = Math.ceil((Math.hypot(layout.w, layout.h) / Math.min(layout.rx, layout.ry)) * 1.15);
     // Driven from one rAF loop that writes both transforms in the same frame: as separate
     // animations the mask and the O could land on different frames, and at this scale a frame's
@@ -278,6 +292,8 @@ export function Intro({ onDone }: IntroProps) {
         <text>O</text>
         <text>’Brien</text>
       </g>
+      {/* Until the words are laid out, a plain veil keeps the page covered. */}
+      {!layout && <rect width="100%" height="100%" className="intro-veil" />}
       {layout && (
         <>
           <defs>

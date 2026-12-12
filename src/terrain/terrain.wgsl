@@ -2,11 +2,12 @@
 // black, each line one colour set by its height (after keyframe 4).
 //
 // Shape parameters and the sculpted height map come from public/terrain.json (made in /editor).
-// GRID_X, GRID_Y and HEIGHTMAP_SIZE are prepended from shape.ts.
+// GRID_X, GRID_Y, BAKE_X, BAKE_Y and HEIGHTMAP_SIZE are prepended by renderer.ts.
 //
 // Rendered as a displaced grid mesh with 4x MSAA: every pixel knows its exact position on the land,
-// and the contour is evaluated from the analytic terrain in the fragment shader (not interpolated
-// from the mesh), so lines stay smooth and don't kink at triangle edges.
+// and the contour is evaluated from the height there in the fragment shader (not interpolated from
+// the mesh), so lines stay smooth and don't kink at triangle edges. The height itself is baked once
+// a frame into a float texture (the bake pass) and read back bicubically.
 
 struct Uniforms {
   viewProj: mat4x4f,
@@ -24,6 +25,8 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> u: Uniforms;
 /// Sculpted height offsets stretched over the whole plane.
 @group(0) @binding(1) var heightmap: texture_2d<f32>;
+/// This frame's land height, written by the bake pass (see heightAt).
+@group(0) @binding(2) var baked: texture_2d<f32>;
 
 // ---------- terrain ----------
 
@@ -149,6 +152,28 @@ fn terrain(x: f32, y: f32) -> f32 {
   return shapeHeight(x, y) + sculpt(x, y);
 }
 
+// ---------- baked height ----------
+// Each frame the bake pass evaluates the land once per texel of a BAKE_X x BAKE_Y float texture;
+// the mesh and the contours read it back bicubically (C1, so contours don't crease) instead of
+// re-running the noise per vertex and per pixel. Texels sit on nodes spanning the plane edge to
+// edge: texel i is at x = (i / (BAKE_X - 1) - 0.5) * sizeX.
+
+fn bakedLoad(i: i32, j: i32) -> f32 {
+  return textureLoad(baked, vec2i(clamp(i, 0, i32(BAKE_X) - 1), clamp(j, 0, i32(BAKE_Y) - 1)), 0).r;
+}
+
+fn heightAt(x: f32, y: f32) -> f32 {
+  let uv = (vec2f(x / sv(S_SIZEX), y / sv(S_SIZEY)) + 0.5) * vec2f(f32(BAKE_X - 1u), f32(BAKE_Y - 1u));
+  let b = vec2i(floor(uv));
+  let f = uv - floor(uv);
+  var rows: array<f32, 4>;
+  for (var j = 0; j < 4; j++) {
+    let r = b.y + j - 1;
+    rows[j] = catmull(bakedLoad(b.x - 1, r), bakedLoad(b.x, r), bakedLoad(b.x + 1, r), bakedLoad(b.x + 2, r), f.x);
+  }
+  return catmull(rows[0], rows[1], rows[2], rows[3], f.y);
+}
+
 /// A pastel spectrum: hue 0 red, 0.33 green, 0.66 blue, wrapping. The mix toward white sets how pastel.
 fn palette(h: f32) -> vec3f {
   let k = fract(h) * 6.0;
@@ -174,7 +199,7 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
   let cell = vec2u(quad % GRID_X, quad / GRID_X) + offs[corner];
   let x = (f32(cell.x) / f32(GRID_X) - 0.5) * sv(S_SIZEX);
   let y = (f32(cell.y) / f32(GRID_Y) - 0.5) * sv(S_SIZEY);
-  var p = vec3f(x, y, terrain(x, y));
+  var p = vec3f(x, y, heightAt(x, y));
 
   // A gentle dent under the pointer, measured on screen so it always sits under the cursor.
   let clip0 = u.viewProj * vec4f(p, 1.0);
@@ -192,7 +217,7 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
 
 @fragment
 fn fsMesh(in: MeshOut) -> @location(0) vec4f {
-  let h = terrain(in.world.x, in.world.y) - in.dent;
+  let h = heightAt(in.world.x, in.world.y) - in.dent;
   let band = h / sv(S_BAND);
   let w = max(fwidth(band), 1e-4);               // band units per pixel
   let f = fract(band);
@@ -213,6 +238,22 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   }
   col = col / (1.0 + col * 0.35);
   return vec4f(col * u.frame.w, 1.0);
+}
+
+// ---------- bake ----------
+
+@vertex
+fn vsBake(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2.0 - 1.0, 0.0, 1.0);
+}
+
+/// One texel of the baked height (r32float target).
+@fragment
+fn fsBake(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let i = floor(pos.xy);
+  let x = (i.x / f32(BAKE_X - 1u) - 0.5) * sv(S_SIZEX);
+  let y = (i.y / f32(BAKE_Y - 1u) - 0.5) * sv(S_SIZEY);
+  return vec4f(terrain(x, y), 0.0, 0.0, 1.0);
 }
 
 // ---------- sky ----------

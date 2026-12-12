@@ -1,16 +1,31 @@
 import shaderBody from './terrain.glsl?raw';
 import { multiply, perspective, viewOf } from './camera';
 import { GRID, HEIGHTMAP_SIZE, packShape, type CameraState, type Shape } from './shape';
-import type { Renderer, RendererOptions } from './renderer';
+import { BAKE, needsBake, type Renderer, type RendererOptions } from './renderer';
 
 /** Device pixels to render, capped; the context's MSAA keeps edges clean. */
 const MAX_DPR = 2;
+/** The lite profile (phones): a quarter of the mesh, fewer pixels, no MSAA. */
+const LITE = { grid: { x: 320, y: 320 }, maxDpr: 1.5, bake: { x: 512, y: 256 } };
 
-const source = (stage: 'VS' | 'FS', pass: 'SKY' | 'MESH') => `#version 300 es
+type Grid = { x: number; y: number };
+
+type Pass = 'SKY' | 'BAKE' | 'MESH';
+/** Mesh and bake sizes, and whether the bake is on (it needs a float render target). */
+interface Config {
+  grid: Grid;
+  bake: Grid;
+  baked: boolean;
+}
+
+const source = (stage: 'VS' | 'FS', pass: Pass, c: Config) => `#version 300 es
 #define ${stage}
 #define ${pass}
-const uint GRID_X = ${GRID.x}u;
-const uint GRID_Y = ${GRID.y}u;
+${c.baked ? '#define BAKED' : ''}
+const uint GRID_X = ${c.grid.x}u;
+const uint GRID_Y = ${c.grid.y}u;
+const uint BAKE_X = ${c.bake.x}u;
+const uint BAKE_Y = ${c.bake.y}u;
 const uint HEIGHTMAP_SIZE = ${HEIGHTMAP_SIZE}u;
 ${shaderBody}`;
 
@@ -32,6 +47,7 @@ export class GLTerrainRenderer implements Renderer {
   private observer: ResizeObserver;
   private onVisibility: () => void;
   private vao: WebGLVertexArrayObject;
+  private baked = { time: NaN, shape: new Float32Array(28) };
 
   private constructor(
     private canvas: HTMLCanvasElement,
@@ -44,6 +60,11 @@ export class GLTerrainRenderer implements Renderer {
     shape: Shape,
     private fadeIn: number,
     animate: boolean,
+    private grid: Grid,
+    private maxDpr: number,
+    /** The bake pass, its R32F target and framebuffer; null where float targets aren't renderable. */
+    private bake: { program: WebGLProgram; texture: WebGLTexture; fbo: WebGLFramebuffer; size: Grid } | null,
+    private onLost?: () => void,
   ) {
     this.camera = camera;
     this.shape = shape;
@@ -58,33 +79,55 @@ export class GLTerrainRenderer implements Renderer {
       if (!document.hidden) this.frame = requestAnimationFrame(this.render);
     };
     document.addEventListener('visibilitychange', this.onVisibility);
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
     this.frame = requestAnimationFrame(this.render);
   }
+
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    cancelAnimationFrame(this.frame);
+    this.onLost?.();
+  };
 
   static create(
     canvas: HTMLCanvasElement,
     camera: CameraState,
     shape: Shape,
     heightmap: Float32Array<ArrayBuffer>,
-    { fadeIn = 1.2, animate = true, offscreen = false }: RendererOptions = {},
+    { fadeIn = 1.2, animate = true, offscreen = false, lite = false, onLost }: RendererOptions = {},
   ): GLTerrainRenderer | null {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: offscreen, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', {
+      antialias: !lite,
+      alpha: false,
+      depth: true,
+      preserveDrawingBuffer: offscreen,
+      powerPreference: lite ? 'default' : 'high-performance',
+    });
     if (!gl) {
       console.warn('Terrain: WebGL2 unavailable too; showing the static fallback.');
       return null;
     }
-    const sky = link(gl, 'SKY');
-    const mesh = link(gl, 'MESH');
-    if (!sky || !mesh) return null;
+    // The bake renders into R32F, which WebGL2 can only draw to with EXT_color_buffer_float (nearly
+    // universal, phones included). Without it, the mesh evaluates the land directly, as before.
+    const size = lite ? LITE.bake : BAKE;
+    const bakeTex = gl.getExtension('EXT_color_buffer_float') ? makeBakeTarget(gl, size) : null;
+    const c: Config = { grid: lite ? LITE.grid : GRID, bake: size, baked: !!bakeTex };
+    const sky = link(gl, 'SKY', c);
+    const mesh = link(gl, 'MESH', c);
+    const bakeProgram = bakeTex ? link(gl, 'BAKE', c) : null;
+    if (!sky || !mesh || (bakeTex && !bakeProgram)) return null;
+    const bake = bakeTex && bakeProgram ? { program: bakeProgram, ...bakeTex, size } : null;
 
     const buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
     gl.bufferData(gl.UNIFORM_BUFFER, 60 * 4, gl.DYNAMIC_DRAW);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffer);
-    for (const p of [sky, mesh]) {
+    for (const p of [sky, mesh, bake?.program]) {
+      if (!p) continue;
       gl.uniformBlockBinding(p, gl.getUniformBlockIndex(p, 'Uniforms'), 0);
       gl.useProgram(p);
       gl.uniform1i(gl.getUniformLocation(p, 'heightmap'), 0);
+      gl.uniform1i(gl.getUniformLocation(p, 'baked'), 1);
     }
 
     // R32F isn't filterable in core WebGL2, but texelFetch doesn't filter; NEAREST keeps it complete.
@@ -95,7 +138,7 @@ export class GLTerrainRenderer implements Renderer {
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
 
-    const r = new GLTerrainRenderer(canvas, gl, sky, mesh, buffer, texture, camera, shape, fadeIn, animate);
+    const r = new GLTerrainRenderer(canvas, gl, sky, mesh, buffer, texture, camera, shape, fadeIn, animate, c.grid, lite ? LITE.maxDpr : MAX_DPR, bake, onLost);
     r.setHeightmap(heightmap);
     return r;
   }
@@ -106,6 +149,7 @@ export class GLTerrainRenderer implements Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.heightmap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HEIGHTMAP_SIZE, HEIGHTMAP_SIZE, gl.RED, gl.FLOAT, map);
+    this.baked.time = NaN;
   }
 
   get time() {
@@ -126,12 +170,18 @@ export class GLTerrainRenderer implements Renderer {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     const { gl } = this;
     gl.deleteProgram(this.sky);
     gl.deleteProgram(this.mesh);
     gl.deleteBuffer(this.buffer);
     gl.deleteTexture(this.heightmap);
     gl.deleteVertexArray(this.vao);
+    if (this.bake) {
+      gl.deleteProgram(this.bake.program);
+      gl.deleteTexture(this.bake.texture);
+      gl.deleteFramebuffer(this.bake.fbo);
+    }
     // Don't loseContext(): a canvas has one WebGL context for life, and React's StrictMode (or any
     // remount) creates the next renderer on this same canvas, which would then get a dead context.
   }
@@ -149,7 +199,7 @@ export class GLTerrainRenderer implements Renderer {
   }
 
   private resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     this.canvas.width = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
     this.canvas.height = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
   }
@@ -171,15 +221,32 @@ export class GLTerrainRenderer implements Renderer {
     u.set(brush ? [brush.x, brush.y, brush.radius, 1] : [0, 0, 0, 0], 56);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.buffer);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u);
+    gl.bindVertexArray(this.vao);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.heightmap);
+
+    const { bake } = this;
+    if (bake && needsBake(this.baked, u)) {
+      // Unbind the target from unit 1 while drawing into it (a feedback loop otherwise).
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bake.fbo);
+      gl.viewport(0, 0, bake.size.x, bake.size.y);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(bake.program);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    if (bake) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, bake.texture);
+    }
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 1);
     gl.clearDepth(1);
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.bindVertexArray(this.vao);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.heightmap);
 
     // Sky: no depth test or write (WebGPU's depthCompare 'always', depthWriteEnabled false).
     gl.disable(gl.DEPTH_TEST);
@@ -189,14 +256,34 @@ export class GLTerrainRenderer implements Renderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
     gl.useProgram(this.mesh);
-    gl.drawArrays(gl.TRIANGLES, 0, GRID.x * GRID.y * 6);
+    gl.drawArrays(gl.TRIANGLES, 0, this.grid.x * this.grid.y * 6);
   }
 }
 
-function link(gl: WebGL2RenderingContext, pass: 'SKY' | 'MESH'): WebGLProgram | null {
+/** The R32F bake texture and a framebuffer onto it, or null if the driver won't draw to it. */
+function makeBakeTarget(gl: WebGL2RenderingContext, size: Grid) {
+  const texture = gl.createTexture()!;
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, size.x, size.y);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  const fbo = gl.createFramebuffer()!;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE0);
+  if (ok) return { texture, fbo };
+  gl.deleteFramebuffer(fbo);
+  gl.deleteTexture(texture);
+  return null;
+}
+
+function link(gl: WebGL2RenderingContext, pass: Pass, c: Config): WebGLProgram | null {
   const compile = (type: number, stage: 'VS' | 'FS') => {
     const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, source(stage, pass));
+    gl.shaderSource(sh, source(stage, pass, c));
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(`terrain.glsl (${pass} ${stage}):`, gl.getShaderInfoLog(sh));
     return sh;

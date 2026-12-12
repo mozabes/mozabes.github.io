@@ -11,7 +11,7 @@ const SOCIAL = [
   { label: 'Email', href: LINKS.email, icon: <MailIcon />, external: false },
 ];
 
-export function Landing({ visible, route }: { visible: boolean; route: Route }) {
+export function Landing({ route }: { route: Route }) {
   const navRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
 
@@ -46,7 +46,7 @@ export function Landing({ visible, route }: { visible: boolean; route: Route }) 
   }, [route]);
 
   return (
-    <div className="landing" data-visible={visible} data-page={route !== 'home'}>
+    <div className="landing" data-page={route !== 'home'}>
       <header className="landing-top">
         <Name page={route !== 'home'} color={PAGES.find((p) => p.route === route)?.color ?? null} />
         <nav ref={navRef} className="landing-nav" aria-label="Pages">

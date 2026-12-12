@@ -1,8 +1,9 @@
 // WebGL2 (GLSL ES 3.00) port of terrain.wgsl: line-for-line the same terrain, contours and sky.
 // Keep the two in step. Any change to one belongs in the other.
 //
-// renderer-gl.ts prepends `#version 300 es`, the GRID_X / GRID_Y / HEIGHTMAP_SIZE constants and
-// one stage define (VS or FS) plus one pass define (SKY or MESH).
+// renderer-gl.ts prepends `#version 300 es`, the GRID_X / GRID_Y / BAKE_X / BAKE_Y /
+// HEIGHTMAP_SIZE constants, one stage define (VS or FS), one pass define (SKY, BAKE or MESH), and
+// BAKED when the float bake target is available (EXT_color_buffer_float).
 
 precision highp float;
 precision highp int;
@@ -148,6 +149,36 @@ float terrain(float x, float y) {
   return shapeHeight(x, y) + sculpt(x, y);
 }
 
+// ---------- baked height ----------
+// Each frame the BAKE pass evaluates the land once per texel of a BAKE_X x BAKE_Y float texture;
+// the mesh and the contours read it back bicubically (C1, so contours don't crease) instead of
+// re-running the noise per vertex and per pixel. Texels sit on nodes spanning the plane edge to
+// edge: texel i is at x = (i / (BAKE_X - 1) - 0.5) * sizeX. Without BAKED, the analytic path.
+
+#ifdef BAKED
+uniform highp sampler2D baked;
+
+float bakedLoad(int i, int j) {
+  return texelFetch(baked, ivec2(clamp(i, 0, int(BAKE_X) - 1), clamp(j, 0, int(BAKE_Y) - 1)), 0).r;
+}
+
+float heightAt(float x, float y) {
+  vec2 uv = (vec2(x / sv(S_SIZEX), y / sv(S_SIZEY)) + 0.5) * vec2(float(BAKE_X - 1u), float(BAKE_Y - 1u));
+  ivec2 b = ivec2(floor(uv));
+  vec2 f = uv - floor(uv);
+  float rows[4];
+  for (int j = 0; j < 4; j++) {
+    int r = b.y + j - 1;
+    rows[j] = catmull(bakedLoad(b.x - 1, r), bakedLoad(b.x, r), bakedLoad(b.x + 1, r), bakedLoad(b.x + 2, r), f.x);
+  }
+  return catmull(rows[0], rows[1], rows[2], rows[3], f.y);
+}
+#else
+float heightAt(float x, float y) {
+  return terrain(x, y);
+}
+#endif
+
 /// A pastel spectrum: hue 0 red, 0.33 green, 0.66 blue, wrapping. The mix toward white sets how pastel.
 vec3 palette(float h) {
   float k = fract(h) * 6.0;
@@ -177,7 +208,7 @@ void main() {
   uvec2 cell = uvec2(quad % GRID_X, quad / GRID_X) + OFFS[corner];
   float x = (float(cell.x) / float(GRID_X) - 0.5) * sv(S_SIZEX);
   float y = (float(cell.y) / float(GRID_Y) - 0.5) * sv(S_SIZEY);
-  vec3 p = vec3(x, y, terrain(x, y));
+  vec3 p = vec3(x, y, heightAt(x, y));
 
   // A gentle dent under the pointer, measured on screen so it always sits under the cursor.
   vec4 clip0 = u.viewProj * vec4(p, 1.0);
@@ -198,7 +229,7 @@ in float vDent;
 out vec4 outColor;
 
 void main() {
-  float h = terrain(vWorld.x, vWorld.y) - vDent;
+  float h = heightAt(vWorld.x, vWorld.y) - vDent;
   float band = h / sv(S_BAND);
   float w = max(fwidth(band), 1e-4);               // band units per pixel
   float f = fract(band);
@@ -219,6 +250,26 @@ void main() {
   }
   col = col / (1.0 + col * 0.35);
   outColor = vec4(col * u.frame.w, 1.0);
+}
+#endif
+
+// ---------- bake ----------
+
+#if defined(BAKE) && defined(VS)
+void main() {
+  int i = gl_VertexID;
+  gl_Position = vec4(vec2(float((i << 1) & 2), float(i & 2)) * 2.0 - 1.0, 0.0, 1.0);
+}
+#endif
+
+#if defined(BAKE) && defined(FS)
+out vec4 outColor; // R32F target: only .r is kept
+
+void main() {
+  vec2 i = floor(gl_FragCoord.xy);
+  float x = (i.x / float(BAKE_X - 1u) - 0.5) * sv(S_SIZEX);
+  float y = (i.y / float(BAKE_Y - 1u) - 0.5) * sv(S_SIZEY);
+  outColor = vec4(terrain(x, y), 0.0, 0.0, 1.0);
 }
 #endif
 

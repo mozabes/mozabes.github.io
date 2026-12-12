@@ -6,11 +6,18 @@ import { GLTerrainRenderer } from './renderer-gl';
 /** Device pixels to render, capped; 4× MSAA on top keeps edges clean. */
 const MAX_DPR = 2;
 const SAMPLES = 4;
+/**
+ * Texels of the per-frame height bake: nodes span the plane edge to edge, so with the default
+ * 1350 x 650 land that's about 1.3 units a texel, against undulations no finer than ~18 units.
+ */
+export const BAKE = { x: 1024, y: 512 };
 
 // The shader's mesh and height-map constants come from shape.ts so there's one source of truth.
 const shaderSource = `
 const GRID_X: u32 = ${GRID.x}u;
 const GRID_Y: u32 = ${GRID.y}u;
+const BAKE_X: u32 = ${BAKE.x}u;
+const BAKE_Y: u32 = ${BAKE.y}u;
 const HEIGHTMAP_SIZE: u32 = ${HEIGHTMAP_SIZE}u;
 ${shaderBody}`;
 
@@ -29,6 +36,13 @@ export interface RendererOptions {
    * ?renderer=webgl (or webgpu) to the page URL to force one.
    */
   backend?: 'auto' | 'webgpu' | 'webgl';
+  /**
+   * Phones: a coarser mesh, fewer pixels and no MSAA (WebGL2 only). Contours stay sharp because the
+   * fragment shader still evaluates the true height per pixel.
+   */
+  lite?: boolean;
+  /** Called if the GPU context is lost (phones do this under memory pressure). */
+  onLost?: () => void;
 }
 
 /** What both renderers (WebGPU here, WebGL2 in renderer-gl.ts) offer their callers. */
@@ -84,6 +98,8 @@ export class TerrainRenderer implements Renderer {
   private start = performance.now();
   private observer: ResizeObserver;
   private onVisibility: () => void;
+  /** What the bake last saw; it re-runs only when time, shape or the height map changes. */
+  private baked = { time: NaN, shape: new Float32Array(28) };
 
   private constructor(
     private canvas: HTMLCanvasElement,
@@ -96,6 +112,9 @@ export class TerrainRenderer implements Renderer {
     private heightmap: GPUTexture,
     private skyBind: GPUBindGroup,
     private meshBind: GPUBindGroup,
+    private bake: GPURenderPipeline,
+    private bakeTarget: GPUTexture,
+    private bakeBind: GPUBindGroup,
     camera: CameraState,
     shape: Shape,
     private fadeIn: number,
@@ -177,22 +196,40 @@ export class TerrainRenderer implements Renderer {
       multisample,
     });
 
+    const bake = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module, entryPoint: 'vsBake' },
+      fragment: { module, entryPoint: 'fsBake', targets: [{ format: 'r32float' }] },
+    });
+
     const buffer = device.createBuffer({ size: 60 * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const texture = device.createTexture({
       size: [HEIGHTMAP_SIZE, HEIGHTMAP_SIZE],
       format: 'r32float',
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
-    const skyBind = device.createBindGroup({ layout: sky.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] });
-    const meshBind = device.createBindGroup({
-      layout: mesh.getBindGroupLayout(0),
+    const bakeTarget = device.createTexture({
+      size: [BAKE.x, BAKE.y],
+      format: 'r32float',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const bakeBind = device.createBindGroup({
+      layout: bake.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: { buffer } },
         { binding: 1, resource: texture.createView() },
       ],
     });
+    const skyBind = device.createBindGroup({ layout: sky.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] });
+    const meshBind = device.createBindGroup({
+      layout: mesh.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer } },
+        { binding: 2, resource: bakeTarget.createView() },
+      ],
+    });
 
-    const r = new TerrainRenderer(canvas, device, context, format, sky, mesh, buffer, texture, skyBind, meshBind, camera, shape, fadeIn, animate);
+    const r = new TerrainRenderer(canvas, device, context, format, sky, mesh, buffer, texture, skyBind, meshBind, bake, bakeTarget, bakeBind, camera, shape, fadeIn, animate);
     // configure() above just bound the canvas to this device, so this renderer is now its owner.
     // If it turns out to be a discarded mount, destroy() clears that and the survivor reclaims.
     if (context) owners.set(canvas, r);
@@ -202,6 +239,7 @@ export class TerrainRenderer implements Renderer {
 
   setHeightmap(map: Float32Array<ArrayBuffer>) {
     this.device.queue.writeTexture({ texture: this.heightmap }, map, { bytesPerRow: HEIGHTMAP_SIZE * 4 }, [HEIGHTMAP_SIZE, HEIGHTMAP_SIZE]);
+    this.baked.time = NaN;
   }
 
   /** Seconds of animation time (frozen at 0 when not animating). */
@@ -234,6 +272,7 @@ export class TerrainRenderer implements Renderer {
     this.depth?.destroy();
     this.target?.destroy();
     this.heightmap.destroy();
+    this.bakeTarget.destroy();
     this.device.destroy();
   }
 
@@ -289,6 +328,15 @@ export class TerrainRenderer implements Renderer {
     this.device.queue.writeBuffer(this.buffer, 0, u);
 
     const encoder = this.device.createCommandEncoder();
+    if (needsBake(this.baked, u)) {
+      const bake = encoder.beginRenderPass({
+        colorAttachments: [{ view: this.bakeTarget.createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+      });
+      bake.setPipeline(this.bake);
+      bake.setBindGroup(0, this.bakeBind);
+      bake.draw(3);
+      bake.end();
+    }
     const pass = encoder.beginRenderPass({
       colorAttachments: [
         {
@@ -310,6 +358,19 @@ export class TerrainRenderer implements Renderer {
     pass.end();
     this.device.queue.submit([encoder.finish()]);
   };
+}
+
+/**
+ * Whether the height bake is stale: time moved (the land drifts), the shape changed (editor), or
+ * the height map was replaced (setHeightmap clears the recorded time). Records the new state when it is.
+ */
+export function needsBake(last: { time: number; shape: Float32Array }, u: Float32Array): boolean {
+  const time = u[22];
+  const shape = u.subarray(28, 56);
+  if (time === last.time && shape.every((v, i) => v === last.shape[i])) return false;
+  last.time = time;
+  last.shape.set(shape);
+  return true;
 }
 
 type V3 = [number, number, number];

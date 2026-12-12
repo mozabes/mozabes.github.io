@@ -201,22 +201,3 @@ body {
   font-size: 1.2rem;
 }
 
-/* Fade the chrome in once the intro has flown through the O. */
-.landing-top,
-.landing-links {
-  opacity: 0;
-  translate: 0 0.5rem;
-  transition:
-    opacity 700ms ease,
-    translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.landing[data-visible='true'] .landing-top,
-.landing[data-visible='true'] .landing-links {
-  opacity: 1;
-  translate: 0 0;
-}
-
-.landing[data-visible='true'] .landing-links {
-  transition-delay: 150ms;
-}

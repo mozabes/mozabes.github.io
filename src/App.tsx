@@ -19,7 +19,8 @@ export function App() {
   return (
     <>
       <Terrain className="terrain" lowered={route !== 'home'} />
-      <Landing visible={introDone} route={route} />
+      {/* Always there: the intro flies through the O straight onto it, no fade. */}
+      <Landing route={route} />
       {introDone && Content && <Content key={route} />}
       {!introDone && <Intro onDone={onDone} />}
     </>

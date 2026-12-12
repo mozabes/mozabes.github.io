@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TerrainRenderer, type Renderer } from './renderer';
 import { decodeHeightmap, loadTerrainDoc } from './shape';
 import { landPoints, pitched, solveLowered, type LowerLine } from './pitch';
+import { isTouchDevice, markTerrainReady } from './ready';
 
 interface TerrainProps {
   /** Seconds to fade the scene in from black. */
@@ -80,9 +81,23 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
       const doc = await loadTerrainDoc();
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const map = decodeHeightmap(doc.heightmap);
-      renderer = await TerrainRenderer.create(canvas, doc.camera, doc.shape, map, { fadeIn, animate: !still });
+      // Phones get WebGL2 in its lite profile: the most dependable API there, and light enough
+      // to hold frame rate. ?renderer=webgpu still forces WebGPU.
+      const touch = isTouchDevice();
+      renderer = await TerrainRenderer.create(canvas, doc.camera, doc.shape, map, {
+        fadeIn,
+        animate: !still,
+        backend: touch ? 'webgl' : 'auto',
+        lite: touch,
+        onLost: () => !disposed && setSupported(false),
+      });
       if (disposed) return renderer?.destroy();
-      if (!renderer) return setSupported(false);
+      if (!renderer) {
+        markTerrainReady();
+        return setSupported(false);
+      }
+      // The renderer draws on its next animation frame; signal after that one has gone out.
+      requestAnimationFrame(() => requestAnimationFrame(markTerrainReady));
 
       window.addEventListener('pointermove', onMove, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
@@ -136,6 +151,7 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
       tick();
     })().catch((e) => {
       console.warn('Terrain: renderer setup failed; showing the static fallback.', e);
+      markTerrainReady();
       if (!disposed) setSupported(false);
     });
 
