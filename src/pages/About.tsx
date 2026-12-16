@@ -1,4 +1,4 @@
-import { Text } from '@mozabes/ygg-ui';
+import { Heading, Link, Text } from '@mozabes/ygg-ui';
 import { LINKS } from '../links';
 import { Page } from './Page';
 
@@ -39,14 +39,14 @@ export function About() {
           to see what’s next.
         </Text>
         <Text size="large">
-          Feel free to <a href={LINKS.email}>reach out</a>!
+          Feel free to <Link href={LINKS.email}>reach out</Link>!
         </Text>
       </div>
 
       <section className="now">
-        <Text as="h2" size="xLarge" weight="semibold" tone="strong" className="now-heading">
+        <Heading level={2} size="xLarge" className="now-heading">
           What I’m…
-        </Text>
+        </Heading>
         <dl className="now-list">
           {NOW.map((g) => (
             <div key={g.label} className="now-group">
@@ -66,9 +66,9 @@ export function About() {
                   <dd key={it.title}>
                     <Text as="span" size="large">
                       {it.href ? (
-                        <a href={it.href} target="_blank" rel="noreferrer">
-                          {it.title} ↗
-                        </a>
+                        <Link href={it.href} target="_blank">
+                          {it.title}
+                        </Link>
                       ) : (
                         it.title
                       )}

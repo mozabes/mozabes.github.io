@@ -1,4 +1,4 @@
-import { Tag, Text } from '@mozabes/ygg-ui';
+import { Heading, Link, Stack, Tag, Text } from '@mozabes/ygg-ui';
 import { Page } from './Page';
 
 interface Project {
@@ -172,9 +172,9 @@ export function Projects() {
       <div className="project-list">
         {PROJECTS.map((p, i) => (
           <section key={p.name} className="project" data-side={i % 2 ? 'right' : 'left'}>
-            <Text as="h2" size="2xLarge" weight="semibold" tone="strong">
+            <Heading level={2} size="2xLarge">
               {p.name}
-            </Text>
+            </Heading>
             {p.mediaGrid ? (
               <div className="project-media-grid">
                 <Media items={p.media} />
@@ -191,9 +191,9 @@ export function Projects() {
               <ul className="project-items">
                 {p.items.map((it) => (
                   <li key={it.name}>
-                    <a href={it.href} target="_blank" rel="noreferrer">
-                      <strong>{it.name}</strong> ↗
-                    </a>
+                    <Link href={it.href} target="_blank">
+                      <strong>{it.name}</strong>
+                    </Link>
                     <Text as="span" tone="muted">
                       {it.text}
                     </Text>
@@ -202,22 +202,22 @@ export function Projects() {
               </ul>
             )}
             {p.tags.length > 0 && (
-              <div className="project-tags">
+              <Stack direction="row" wrap gap="small" className="project-tags">
                 {p.tags.map((t) => (
                   <Tag key={t} variant="neutral" pill>
                     {t}
                   </Tag>
                 ))}
-              </div>
+              </Stack>
             )}
             {p.links.length > 0 && (
-              <div className="project-links">
+              <Stack direction="row" wrap gap="large" className="project-links">
                 {p.links.map((l) => (
-                  <a key={l.label} href={l.href} target="_blank" rel="noreferrer">
-                    {l.label} ↗
-                  </a>
+                  <Link key={l.label} href={l.href} target="_blank">
+                    {l.label}
+                  </Link>
                 ))}
-              </div>
+              </Stack>
             )}
             {p.note && <Text tone="muted">{p.note}</Text>}
           </section>
