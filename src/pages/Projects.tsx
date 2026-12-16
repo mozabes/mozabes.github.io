@@ -1,4 +1,4 @@
-import { Heading, Link, Stack, Tag, Text } from '@mozabes/ygg-ui';
+import { Card, Grid, Heading, Image, Link, Stack, Tag, Text } from '@mozabes/ygg-ui';
 import { Page } from './Page';
 
 interface Project {
@@ -156,29 +156,29 @@ const PROJECTS: Project[] = [
 /** A project's screenshots and clips. An .mp4 plays muted on a loop, with the .webp of the same name as its poster. */
 function Media({ items = [] }: { items?: { src: string; alt: string }[] }) {
   return items.map((m) => (
-    <div key={m.src} className="project-media">
+    <Card key={m.src} padded={false} className="media">
       {m.src.endsWith('.mp4') ? (
         <video src={m.src} poster={m.src.replace(/\.mp4$/, '.webp')} aria-label={m.alt} autoPlay muted loop playsInline />
       ) : (
-        <img src={m.src} alt={m.alt} loading="lazy" />
+        <Image src={m.src} alt={m.alt} width="100%" />
       )}
-    </div>
+    </Card>
   ));
 }
 
 export function Projects() {
   return (
     <Page title="Projects">
-      <div className="project-list">
+      <Stack gap="4xLarge" className="project-list">
         {PROJECTS.map((p, i) => (
-          <section key={p.name} className="project" data-side={i % 2 ? 'right' : 'left'}>
+          <Stack as="section" gap="large" key={p.name} className="project" data-side={i % 2 ? 'right' : 'left'}>
             <Heading level={2} size="2xLarge">
               {p.name}
             </Heading>
             {p.mediaGrid ? (
-              <div className="project-media-grid">
+              <Grid minColumnWidth="18rem" gap="small">
                 <Media items={p.media} />
-              </div>
+              </Grid>
             ) : (
               <Media items={p.media} />
             )}
@@ -188,18 +188,16 @@ export function Projects() {
               </Text>
             ))}
             {p.items && (
-              <ul className="project-items">
+              <Stack as="ul" gap="medium" className="plain-list">
                 {p.items.map((it) => (
-                  <li key={it.name}>
+                  <Stack as="li" key={it.name} gap="3xSmall">
                     <Link href={it.href} target="_blank">
                       <strong>{it.name}</strong>
                     </Link>
-                    <Text as="span" tone="muted">
-                      {it.text}
-                    </Text>
-                  </li>
+                    <Text tone="muted">{it.text}</Text>
+                  </Stack>
                 ))}
-              </ul>
+              </Stack>
             )}
             {p.tags.length > 0 && (
               <Stack direction="row" wrap gap="small" className="project-tags">
@@ -220,9 +218,9 @@ export function Projects() {
               </Stack>
             )}
             {p.note && <Text tone="muted">{p.note}</Text>}
-          </section>
+          </Stack>
         ))}
-      </div>
+      </Stack>
     </Page>
   );
 }

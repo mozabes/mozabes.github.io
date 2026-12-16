@@ -47,27 +47,3 @@
   flex-direction: column;
   gap: 0.75rem;
 }
-
-.editor-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.editor-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.editor-vec {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.editor-vec-fields {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.375rem;
-}

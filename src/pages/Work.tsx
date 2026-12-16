@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { AspectRatio, Button, Text, Toggle } from '@mozabes/ygg-ui';
+import { AspectRatio, Button, Card, Grid, Heading, Image, Link, List, Stack, Text, Toggle } from '@mozabes/ygg-ui';
 import { pastel } from '../palette';
 import { Page } from './Page';
 
@@ -188,7 +188,7 @@ function MediaView({ media }: { media: Media }) {
   switch (media.kind) {
     case 'youtube':
       return (
-        <AspectRatio className="work-media">
+        <AspectRatio className="media">
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${media.id}`}
             title={media.title}
@@ -200,13 +200,13 @@ function MediaView({ media }: { media: Media }) {
       );
     case 'video':
       return (
-        <AspectRatio className="work-media">
+        <AspectRatio className="media">
           <video src={media.src} poster={media.poster} aria-label={media.alt} autoPlay muted loop playsInline />
         </AspectRatio>
       );
     case 'grid':
       return (
-        <div className="work-grid" data-small={media.small || undefined}>
+        <Grid columns={2} gap="medium" className="work-grid" data-small={media.small || undefined}>
           {media.items.map((it) =>
             it.video ? (
               <video key={it.src} src={it.src} poster={it.poster} aria-label={it.alt} autoPlay muted loop playsInline />
@@ -214,24 +214,24 @@ function MediaView({ media }: { media: Media }) {
               <MediaView key={it.src} media={{ kind: 'image', src: it.src, alt: it.alt, light: true }} />
             ),
           )}
-        </div>
+        </Grid>
       );
     case 'logo':
       return (
-        <div className="work-media work-logo">
-          <img src={media.src} alt={media.alt} loading="lazy" />
-        </div>
+        <Card padded={false} className="media work-logo">
+          <Image src={media.src} alt={media.alt} fit="contain" />
+        </Card>
       );
     default:
       return (
-        <div className="work-media" data-light={media.light || undefined}>
-          <img src={media.src} alt={media.alt} loading="lazy" />
-        </div>
+        <Card padded={false} className="media" data-light={media.light || undefined}>
+          <Image src={media.src} alt={media.alt} width="100%" fit="contain" />
+        </Card>
       );
   }
 }
 
-function Timeline() {
+function JobTimeline() {
   const jump = (id: string) => document.getElementById(`work-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div className="work-timeline">
@@ -269,7 +269,7 @@ function Timeline() {
 export function Work() {
   return (
     <Page title="Work" wide>
-      <div className="work-intro">
+      <Stack gap="xLarge" align="start" className="work-intro">
         <Text size="xLarge" tone="strong">
           I get browsers to draw things they weren’t built for: animation, 3D, video, and the design systems around them.
         </Text>
@@ -281,46 +281,38 @@ export function Work() {
         <Button href="/resume.pdf" download="Mike-OBrien-Resume.pdf" variant="default" size="large" pill>
           Download resume
         </Button>
-      </div>
+      </Stack>
 
-      <Timeline />
+      <JobTimeline />
 
-      <div className="work-list">
+      <Stack className="work-list">
         {ROLES.map((r) => (
-          <article key={r.id} id={`work-${r.id}`} className="work-role" style={{ '--clip': pastel(r.hue) } as CSSProperties}>
-            <header className="work-head">
-              <Text as="h2" size="4xLarge" weight="semibold" className="work-company">
+          <Stack as="article" gap="2xLarge" key={r.id} id={`work-${r.id}`} className="work-role" style={{ '--clip': pastel(r.hue) } as CSSProperties}>
+            <Stack as="header" gap="small">
+              <Heading level={2} size="4xLarge" className="work-company">
                 {r.company}
-              </Text>
+              </Heading>
               <Text size="large" tone="muted">
                 {r.title}, {r.years}
               </Text>
-            </header>
+            </Stack>
             {r.media.map((m) => (
               <MediaView key={m.kind === 'youtube' ? m.id : m.kind === 'grid' ? m.items[0].src : m.src} media={m} />
             ))}
-            <div className="work-body">
+            <Stack gap="xLarge" align="start" className="work-body">
               <Text size="xLarge" className="work-line">
                 {r.line}
               </Text>
-              <ul className="work-highlights">
-                {r.highlights.map((h) => (
-                  <li key={h}>
-                    <Text as="span" size="large">
-                      {h}
-                    </Text>
-                  </li>
-                ))}
-              </ul>
+              <List className="work-highlights" items={r.highlights} />
               {r.link && (
-                <a className="work-link" href={r.link.href} target="_blank" rel="noreferrer">
-                  {r.link.label} ↗
-                </a>
+                <Link href={r.link.href} target="_blank">
+                  {r.link.label}
+                </Link>
               )}
-            </div>
-          </article>
+            </Stack>
+          </Stack>
         ))}
-      </div>
+      </Stack>
     </Page>
   );
 }

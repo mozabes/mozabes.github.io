@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Button, Divider, Kbd, NumberInput, Range, Switch, Text, ToastProvider, ToggleGroup, useHotkeys, useToast } from '@mozabes/ygg-ui';
+import { Button, Divider, Grid, Heading, Kbd, NumberInput, Range, Stack, Switch, Text, ToastProvider, ToggleGroup, useHotkeys, useToast } from '@mozabes/ygg-ui';
 import { TerrainRenderer, type Renderer } from '../terrain/renderer';
 import {
   DEFAULT_DOC,
@@ -350,30 +350,30 @@ function EditorInner() {
       </div>
 
       <aside className="editor-panel">
-        <Text as="h2" size="large" weight="semibold" tone="strong">
+        <Heading level={2} size="large">
           Terrain
-        </Text>
+        </Heading>
 
-        <section className="editor-section">
+        <Stack as="section" gap="small">
           <Text size="small" weight="semibold" tone="muted">
             Brush
           </Text>
           <Range label="Size" min={1} max={150} step={0.5} value={radius} format={(v) => v.toFixed(1)} onChange={(e) => setRadius(Number(e.target.value))} />
           <Range label="Strength" min={0.02} max={1} step={0.01} value={strength} format={(v) => v.toFixed(2)} onChange={(e) => setStrength(Number(e.target.value))} />
-          <div className="editor-row">
+          <Stack direction="row" wrap gap="xSmall">
             <Button size="small" variant="neutral" onClick={undo}>
               Undo
             </Button>
             <Button size="small" variant="neutral" onClick={resetSculpt}>
               Clear sculpting
             </Button>
-          </div>
-        </section>
+          </Stack>
+        </Stack>
 
         <Divider spacing="small" />
 
         {[...new Set(SHAPE_FIELDS.map((f) => f.group))].map((group) => (
-          <section key={group} className="editor-section">
+          <Stack as="section" gap="small" key={group}>
             <Text size="small" weight="semibold" tone="muted">
               {group}
             </Text>
@@ -389,41 +389,41 @@ function EditorInner() {
                 onChange={(e) => setShape((s) => ({ ...s, [f.key]: Number(e.target.value) }))}
               />
             ))}
-          </section>
+          </Stack>
         ))}
 
-        <section className="editor-section">
+        <Stack as="section" gap="small">
           <Switch label="Preview drift" checked={waves} onChange={(e) => setWaves(e.target.checked)} />
-        </section>
+        </Stack>
 
         <Divider spacing="small" />
 
-        <section className="editor-section">
+        <Stack as="section" gap="small">
           <Text size="small" weight="semibold" tone="muted">
             Camera
           </Text>
           {(['eye', 'target'] as const).map((which) => (
-            <div key={which} className="editor-vec">
+            <Stack key={which} gap="2xSmall">
               <Text size="xSmall" tone="faint">
                 {which === 'eye' ? 'Position' : 'Looking at'}
               </Text>
-              <div className="editor-vec-fields">
+              <Grid columns={3} gap="xSmall">
                 {[0, 1, 2].map((i) => (
                   <NumberInput key={i} size="small" step={0.5} value={round(camera[which][i])} aria-label={`${which} ${'xyz'[i]}`} onChange={(v) => setVec(which, i, v)} />
                 ))}
-              </div>
-            </div>
+              </Grid>
+            </Stack>
           ))}
           <Range label="Lens (focal)" min={0.8} max={5} step={0.05} value={camera.focal} format={(v) => v.toFixed(2)} onChange={(e) => setCamera((c) => ({ ...c, focal: Number(e.target.value) }))} />
-        </section>
+        </Stack>
 
         <Divider spacing="small" />
 
-        <section className="editor-section">
+        <Stack as="section" gap="small">
           <Button variant="primary" block onClick={save} disabled={!ready}>
             Save to site
           </Button>
-          <div className="editor-row">
+          <Stack direction="row" wrap gap="xSmall">
             <Button size="small" variant="neutral" onClick={download}>
               Download
             </Button>
@@ -433,14 +433,14 @@ function EditorInner() {
             <Button size="small" variant="neutral" onClick={revert}>
               Revert
             </Button>
-          </div>
+          </Stack>
           <Button size="small" variant="neutral" onClick={() => { setShape(DEFAULT_DOC.shape); setCamera(DEFAULT_DOC.camera); }}>
             Reset shape and camera to defaults
           </Button>
           <Text size="xSmall" tone="faint">
             Work in progress is kept in this browser until you save. Saving writes public/terrain.json, which the site loads.
           </Text>
-        </section>
+        </Stack>
       </aside>
     </div>
   );

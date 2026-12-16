@@ -1,4 +1,4 @@
-import { Heading, Link, Text } from '@mozabes/ygg-ui';
+import { DescriptionList, Heading, Link, Stack, Text } from '@mozabes/ygg-ui';
 import { LINKS } from '../links';
 import { Page } from './Page';
 
@@ -24,7 +24,7 @@ const NOW: { label: string; items: Item[] }[] = [
 export function About() {
   return (
     <Page title="About">
-      <div className="page-prose">
+      <Stack gap="large" className="page-prose">
         <Text size="xLarge" tone="strong" weight="semibold">
           Hey! I’m Mike.
         </Text>
@@ -41,44 +41,36 @@ export function About() {
         <Text size="large">
           Feel free to <Link href={LINKS.email}>reach out</Link>!
         </Text>
-      </div>
+      </Stack>
 
       <section className="now">
         <Heading level={2} size="xLarge" className="now-heading">
           What I’m…
         </Heading>
-        <dl className="now-list">
-          {NOW.map((g) => (
-            <div key={g.label} className="now-group">
-              <dt>
-                <Text as="span" tone="muted" weight="medium">
-                  {g.label}
-                </Text>
-              </dt>
-              {g.items.length === 0 ? (
-                <dd>
-                  <Text as="span" tone="faint">
-                    —
+        <DescriptionList
+          layout="vertical"
+          divided={false}
+          className="now-list"
+          items={NOW.map((g) => ({
+            term: g.label,
+            description: (
+              <Stack gap="2xSmall">
+                {g.items.length === 0 && <Text tone="faint">—</Text>}
+                {g.items.map((it) => (
+                  <Text key={it.title} size="large">
+                    {it.href ? (
+                      <Link href={it.href} target="_blank">
+                        {it.title}
+                      </Link>
+                    ) : (
+                      it.title
+                    )}
                   </Text>
-                </dd>
-              ) : (
-                g.items.map((it) => (
-                  <dd key={it.title}>
-                    <Text as="span" size="large">
-                      {it.href ? (
-                        <Link href={it.href} target="_blank">
-                          {it.title}
-                        </Link>
-                      ) : (
-                        it.title
-                      )}
-                    </Text>
-                  </dd>
-                ))
-              )}
-            </div>
-          ))}
-        </dl>
+                ))}
+              </Stack>
+            ),
+          }))}
+        />
       </section>
     </Page>
   );

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Heading } from '@mozabes/ygg-ui';
+import { Container, Heading } from '@mozabes/ygg-ui';
 import { PAGES } from '../route';
 import './pages.css';
 
@@ -11,7 +11,7 @@ import './pages.css';
 export function Page({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
     <main className="page">
-      <div className="page-column" data-wide={wide || undefined}>
+      <Container size="custom" gutter={false} className="page-column" data-wide={wide || undefined}>
         <Heading
           level={1}
           display
@@ -21,7 +21,7 @@ export function Page({ title, wide, children }: { title: string; wide?: boolean;
           {title}
         </Heading>
         {children}
-      </div>
+      </Container>
     </main>
   );
 }
