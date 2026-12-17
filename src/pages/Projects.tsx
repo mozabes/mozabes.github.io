@@ -85,6 +85,14 @@ const PROJECTS: Project[] = [
     links: [],
   },
   {
+    name: 'ygg-wood',
+    media: [shot('ygg-wood.webp', 'A 3D model of a closet counter in ygg-wood, with its drawers and door partly open and sliders for each size.')],
+    blurb:
+      'Plans for the built-ins I make at home. I design a piece in 3D and adjust the sizes until it fits, and it works out what to buy, how to cut the plywood and how to put it together. The first two are a counter for my 3D printer and a closet for my kids.',
+    tags: ['React', 'Three.js', 'TypeScript', 'ygg-ui'],
+    links: [],
+  },
+  {
     name: 'ygg-drop',
     media: [shot('ygg-drop.mp4', 'Eight ygg-drop presets, two seconds each: demo plasma, lava, mandala, kaleido, tube, spectrum rain, polar bars and ink.')],
     blurb:
