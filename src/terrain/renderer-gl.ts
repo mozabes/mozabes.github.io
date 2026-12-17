@@ -5,8 +5,16 @@ import { BAKE, needsBake, type Renderer, type RendererOptions } from './renderer
 
 /** Device pixels to render, capped; the context's MSAA keeps edges clean. */
 const MAX_DPR = 2;
-/** The lite profile (phones): a quarter of the mesh, fewer pixels, no MSAA. */
-const LITE = { grid: { x: 320, y: 320 }, maxDpr: 1.5, bake: { x: 512, y: 256 } };
+/**
+ * The lite profile (phones): a quarter of the mesh, no MSAA. It starts at the screen's own
+ * resolution, since anything less is stretched and looks fuzzy, and steps down `dpr` if slow.
+ */
+const LITE = { grid: { x: 320, y: 320 }, dpr: [3, 2, 1.5], bake: { x: 512, y: 256 } };
+/**
+ * Frames per speed check, the frame time (ms) that counts as slow, frames to skip after
+ * a change, and frames to skip at load, so the intro's own work isn't blamed on the terrain.
+ */
+const PACE = { frames: 60, slow: 21, settle: 30, warmup: 240 };
 
 type Grid = { x: number; y: number };
 
@@ -47,6 +55,9 @@ export class GLTerrainRenderer implements Renderer {
   private observer: ResizeObserver;
   private onVisibility: () => void;
   private vao: WebGLVertexArrayObject;
+  private maxDpr: number;
+  /** Lite only: running frame-time check; `before` is the pace and resolution of the last step down. */
+  private pace = { last: 0, count: -PACE.warmup, sum: 0, before: null as { ms: number; dpr: number } | null, done: false };
   private baked = { time: NaN, shape: new Float32Array(28) };
 
   private constructor(
@@ -61,7 +72,7 @@ export class GLTerrainRenderer implements Renderer {
     private fadeIn: number,
     animate: boolean,
     private grid: Grid,
-    private maxDpr: number,
+    private lite: boolean,
     /** The bake pass, its R32F target and framebuffer; null where float targets aren't renderable. */
     private bake: { program: WebGLProgram; texture: WebGLTexture; fbo: WebGLFramebuffer; size: Grid } | null,
     private onLost?: () => void,
@@ -71,6 +82,7 @@ export class GLTerrainRenderer implements Renderer {
     this.animate = animate;
     // Every vertex comes from gl_VertexID, but WebGL2 still wants a VAO bound to draw.
     this.vao = gl.createVertexArray()!;
+    this.maxDpr = lite ? Math.min(window.devicePixelRatio || 1, LITE.dpr[0]) : MAX_DPR;
     this.resize();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
@@ -138,7 +150,7 @@ export class GLTerrainRenderer implements Renderer {
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
 
-    const r = new GLTerrainRenderer(canvas, gl, sky, mesh, buffer, texture, camera, shape, fadeIn, animate, c.grid, lite ? LITE.maxDpr : MAX_DPR, bake, onLost);
+    const r = new GLTerrainRenderer(canvas, gl, sky, mesh, buffer, texture, camera, shape, fadeIn, animate, c.grid, lite, bake, onLost);
     r.setHeightmap(heightmap);
     return r;
   }
@@ -206,15 +218,49 @@ export class GLTerrainRenderer implements Renderer {
 
   private render = (now: number) => {
     this.frame = requestAnimationFrame(this.render);
+    if (this.lite && !this.pace.done) this.checkPace(now);
     this.draw(now);
   };
+
+  /**
+   * Drop the resolution a step while frames are slow. If a step doesn't help, pixels aren't the
+   * problem (iOS Low Power Mode caps every page at 30 fps, say), so put the sharpness back and stop.
+   */
+  private checkPace(now: number) {
+    const p = this.pace;
+    const ms = now - p.last;
+    p.last = now;
+    if (ms > 250) return; // first frame, or back from a hidden tab
+    if (++p.count <= 0) return;
+    p.sum += ms;
+    if (p.count < PACE.frames) return;
+    const avg = p.sum / p.count;
+    p.count = -PACE.settle;
+    p.sum = 0;
+    if (p.before && avg > p.before.ms * 0.85) {
+      this.maxDpr = p.before.dpr;
+      p.done = true;
+      this.resize();
+      return;
+    }
+    const next = LITE.dpr.find((d) => d < this.maxDpr);
+    if (avg <= PACE.slow || next === undefined) {
+      p.done = true;
+      return;
+    }
+    p.before = { ms: avg, dpr: this.maxDpr };
+    this.maxDpr = next;
+    this.resize();
+  }
 
   private draw(now: number) {
     const { gl, canvas, uniforms: u, camera, shape: s, pointer, brush } = this;
     const elapsed = (now - this.start) / 1000;
     const aspect = canvas.width / canvas.height;
     u.set(multiply(perspective(2 * Math.atan(1 / camera.focal), aspect, 0.5, 5000), viewOf(camera)), 0);
-    u.set([...camera.eye, 1], 16);
+    // Phones: line widths and glow are in pixels of a 2x screen, whatever this one is.
+    const lineScale = this.lite ? Math.min(window.devicePixelRatio || 1, this.maxDpr) / 2 : 1;
+    u.set([...camera.eye, lineScale], 16);
     u.set([canvas.width, canvas.height, this.time, Math.min(1, elapsed / this.fadeIn)], 20);
     u.set([pointer.x, pointer.y, pointer.press, aspect], 24);
     u.set(packShape(s), 28);

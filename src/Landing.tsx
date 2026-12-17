@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button, Tooltip } from '@mozabes/ygg-ui';
+import { Button, Dropdown, Menu, MenuIcon, MenuItem, Tooltip } from '@mozabes/ygg-ui';
 import { GitHubIcon, LinkedInIcon, MailIcon } from './icons';
 import { LINKS } from './links';
 import { Name } from './Name';
-import { PAGES, linkTo, type Route } from './route';
+import { PAGES, linkTo, navigate, type Route } from './route';
 
 const SOCIAL = [
   { label: 'GitHub', href: LINKS.github, icon: <GitHubIcon />, external: true },
@@ -62,6 +62,31 @@ export function Landing({ route }: { route: Route }) {
             </a>
           ))}
         </nav>
+        {/* Phones: the same pages behind a menu button (styles.css shows one or the other). */}
+        <div className="landing-menu">
+          <Dropdown
+            placement="bottom-end"
+            distance={12}
+            className="landing-menu-panel"
+            trigger={
+              <Button circle size="large" variant="neutral" className="landing-button" aria-label="Menu">
+                <MenuIcon />
+              </Button>
+            }
+          >
+            <Menu aria-label="Pages">
+              {PAGES.map((p) => (
+                <MenuItem
+                  key={p.route}
+                  label={<span style={route === p.route ? { color: p.color } : undefined}>{p.label}</span>}
+                  className="landing-menu-item"
+                  aria-current={route === p.route ? 'page' : undefined}
+                  onSelect={() => navigate(p.route)}
+                />
+              ))}
+            </Menu>
+          </Dropdown>
+        </div>
       </header>
       <nav className="landing-links" aria-label="Contact">
         {SOCIAL.map((s) => (

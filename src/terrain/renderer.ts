@@ -37,8 +37,8 @@ export interface RendererOptions {
    */
   backend?: 'auto' | 'webgpu' | 'webgl';
   /**
-   * Phones: a coarser mesh, fewer pixels and no MSAA (WebGL2 only). Contours stay sharp because the
-   * fragment shader still evaluates the true height per pixel.
+   * Phones: a coarser mesh, no MSAA, and native resolution that steps down if the frame rate
+   * suffers (WebGL2 only). Contours stay sharp because the fragment shader evaluates height per pixel.
    */
   lite?: boolean;
   /** Called if the GPU context is lost (phones do this under memory pressure). */

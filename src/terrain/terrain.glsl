@@ -10,6 +10,7 @@ precision highp int;
 
 layout(std140) uniform Uniforms {
   mat4 viewProj;
+  /// eye.xyz, line scale (device pixels per line-width pixel; 1 except on phones)
   vec4 camPos;
   /// resolution.xy, time, reveal (0..1 fade-in)
   vec4 frame;
@@ -234,11 +235,12 @@ void main() {
   float w = max(fwidth(band), 1e-4);               // band units per pixel
   float f = fract(band);
   float px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
-  float half_ = 0.5 * sv(S_LINEWIDTH);
+  float k = u.camPos.w;                             // keeps lines the same size on dense screens
+  float half_ = 0.5 * sv(S_LINEWIDTH) * k;
   float core = 1.0 - smoothstep(half_ - 0.5, half_ + 0.6, px);
-  float glow = sv(S_GLOW) * (0.35 * exp(-px * 0.5) + 0.12 * exp(-px * 0.12));
+  float glow = sv(S_GLOW) * (0.35 * exp(-px / k * 0.5) + 0.12 * exp(-px / k * 0.12));
   // Where lines crowd closer than a few pixels, dim them so they don't shimmer into a solid sheet.
-  float legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w));
+  float legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w * k));
   // Colour comes only from which contour this is (its z level), so each line is one colour.
   float hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
   vec3 col = vec3(0.044, 0.048, 0.064) + palette(hue) * (core * 1.3 + glow) * legible;

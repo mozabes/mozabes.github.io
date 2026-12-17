@@ -184,6 +184,42 @@ body {
     opacity 250ms ease;
 }
 
+/* Phones: name and nav don't fit on one line, so the nav becomes a menu button. */
+.landing-menu {
+  display: none;
+}
+
+.landing-menu-panel {
+  min-width: 13rem;
+  padding: 0.5rem;
+}
+
+.landing-menu-item {
+  padding: 0.85rem 1rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+  .landing-nav {
+    display: none;
+  }
+
+  .landing-menu {
+    display: block;
+  }
+
+  /* As tall as the monogram on every page, so nothing shifts when the name folds. */
+  .landing-top {
+    flex-wrap: nowrap;
+    min-height: 3rem;
+  }
+
+  .landing[data-page='true'] .name {
+    top: calc((var(--mono) - 1em) / 2);
+  }
+}
+
 .landing-links {
   position: absolute;
   right: clamp(1.25rem, 4vw, 2.5rem);

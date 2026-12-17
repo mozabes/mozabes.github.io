@@ -11,6 +11,7 @@
 
 struct Uniforms {
   viewProj: mat4x4f,
+  /// eye.xyz, line scale (device pixels per line-width pixel; 1 except on phones)
   camPos: vec4f,
   /// resolution.xy, time, reveal (0..1 fade-in)
   frame: vec4f,
@@ -222,11 +223,12 @@ fn fsMesh(in: MeshOut) -> @location(0) vec4f {
   let w = max(fwidth(band), 1e-4);               // band units per pixel
   let f = fract(band);
   let px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
-  let half = 0.5 * sv(S_LINEWIDTH);
+  let k = u.camPos.w;                             // keeps lines the same size on dense screens
+  let half = 0.5 * sv(S_LINEWIDTH) * k;
   let core = 1.0 - smoothstep(half - 0.5, half + 0.6, px);
-  let glow = sv(S_GLOW) * (0.35 * exp(-px * 0.5) + 0.12 * exp(-px * 0.12));
+  let glow = sv(S_GLOW) * (0.35 * exp(-px / k * 0.5) + 0.12 * exp(-px / k * 0.12));
   // Where lines crowd closer than a few pixels, dim them so they don't shimmer into a solid sheet.
-  let legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w));
+  let legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w * k));
   // Colour comes only from which contour this is (its z level), so each line is one colour.
   let hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
   var col = vec3f(0.044, 0.048, 0.064) + palette(hue) * (core * 1.3 + glow) * legible;

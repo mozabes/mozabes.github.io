@@ -5,10 +5,10 @@
 .page {
   position: fixed;
   z-index: 1;
-  /* Starts below the header (name + nav, which can wrap to two lines on phones), so text slides
+  /* Starts below the header (name + nav, or the menu button on phones), so text slides
      out of sight under it instead of running behind the links. */
   inset: 5.75rem 0 12vh 0;
-  overflow-y: auto;
+  overflow: hidden auto; /* never slides sideways */
   padding: clamp(1.5rem, 6vh, 3rem) 16px 4rem;
   mask-image: linear-gradient(to bottom, transparent 0, black 2.5rem, black calc(100% - 3rem), transparent 100%);
   animation: page-in 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -243,6 +243,16 @@
   border-radius: var(--ygg-border-radius-large);
   background: color-mix(in srgb, black 40%, transparent);
   object-fit: cover;
+}
+
+/* No margin beside the column: the last year sits inside its tick instead of past the edge. */
+@media (max-width: 70rem) {
+  .work-ruler span:last-child {
+    translate: -100% 0;
+    padding: 0 0.3rem 0.4rem 0;
+    border-left: 0;
+    border-right: 1px solid color-mix(in srgb, white 18%, transparent);
+  }
 }
 
 /* Phones: one-year clips are too narrow for names, so they are labelled by colour alone. */

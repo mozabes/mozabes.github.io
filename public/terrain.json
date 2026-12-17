@@ -24,7 +24,7 @@
     "undAngle": 5,
     "undWarp": 0.5,
     "seed": 20,
-    "drift": 0.6,
+    "drift": 1.5,
     "ridgeAmp": 22,
     "ridgeAngle": -20,
     "ridgeOffset": -53,
