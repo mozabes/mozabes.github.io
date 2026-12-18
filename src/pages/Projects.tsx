@@ -34,8 +34,8 @@ const PROJECTS: Project[] = [
       'My React design system: about 100 components, a generated design-token system and swappable themes, with no dependencies beyond React. It leans on the platform (native popovers, CSS anchor positioning, <dialog>), so there are no portals or z-index wars, and every widget is fully keyboard-navigable. This site is built with it.',
     tags: ['React', 'CSS Modules', 'Design tokens', 'Storybook'],
     links: [
-      { label: 'Website', href: 'https://mozabes.github.io/ygg-ui/' },
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-ui/storybook/' },
+      { label: 'Website', href: 'https://ygg-ui.mikeobrien.io/' },
+      { label: 'Storybook', href: 'https://ygg-ui.mikeobrien.io/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-ui' },
     ],
   },
@@ -46,8 +46,8 @@ const PROJECTS: Project[] = [
       'A compact binary format for vector animation, built on FlatBuffers, with a converter from Lottie JSON and a Canvas 2D player with React bindings. Converted files are typically 40 to 60 percent of the size of the Lottie JSON, and the player is checked frame by frame against lottie-web. A Rust runtime plays the same files on the CPU or the GPU (wgpu), golden-frame tested against the TypeScript player.',
     tags: ['TypeScript', 'Rust', 'FlatBuffers', 'wgpu', 'Canvas 2D'],
     links: [
-      { label: 'Website', href: 'https://mozabes.github.io/ygg-animation/' },
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-animation/storybook/' },
+      { label: 'Website', href: 'https://ygg-animation.mikeobrien.io/' },
+      { label: 'Storybook', href: 'https://ygg-animation.mikeobrien.io/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-animation' },
       { label: 'Rust runtime', href: 'https://github.com/mozabes/ygg-animation-rs' },
     ],
@@ -59,8 +59,8 @@ const PROJECTS: Project[] = [
       'A chart library drawn on the GPU: 35 chart types rendered with WebGPU, falling back to Canvas 2D, with no dependencies and wrappers for React, Vue, Solid and Svelte. Axis text, tooltips, keyboard focus and data tables stay in the DOM so they read and navigate properly. It is themed with CSS variables and, if you want, your own WGSL shaders for how a mark is filled. Its docs site is built entirely with ygg-ui.',
     tags: ['WebGPU', 'WGSL', 'Canvas 2D', 'TypeScript'],
     links: [
-      { label: 'Website', href: 'https://mozabes.github.io/ygg-charts/' },
-      { label: 'Storybook', href: 'https://mozabes.github.io/ygg-charts/storybook/' },
+      { label: 'Website', href: 'https://ygg-charts.mikeobrien.io/' },
+      { label: 'Storybook', href: 'https://ygg-charts.mikeobrien.io/storybook/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' },
     ],
   },
@@ -90,7 +90,10 @@ const PROJECTS: Project[] = [
     blurb:
       'Plans for the built-ins I make at home. I design a piece in 3D and adjust the sizes until it fits, and it works out what to buy, how to cut the plywood and how to put it together. The first two are a counter for my 3D printer and a closet for my kids.',
     tags: ['React', 'Three.js', 'TypeScript', 'ygg-ui'],
-    links: [],
+    links: [
+      { label: 'Open', href: 'https://ygg-wood.mikeobrien.io/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-wood' },
+    ],
   },
   {
     name: 'ygg-drop',
@@ -99,8 +102,8 @@ const PROJECTS: Project[] = [
       'A MilkDrop-style music visualizer on WebGPU with a live code editor beside it. Every preset is a few lines of JS that turn audio into motion, plus WGSL shaders for the feedback warp and the final composite, and edits show up as you type. Drop in a song, use the microphone, or capture a browser tab.',
     tags: ['WebGPU', 'WGSL', 'React', 'CodeMirror'],
     links: [
-      { label: 'Open', href: 'https://mozabes.github.io/ygg-drop/' },
-      { label: 'Docs', href: 'https://mozabes.github.io/ygg-drop/docs/' },
+      { label: 'Open', href: 'https://ygg-drop.mikeobrien.io/' },
+      { label: 'Docs', href: 'https://ygg-drop.mikeobrien.io/docs/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/ygg-drop' },
     ],
   },
@@ -111,8 +114,8 @@ const PROJECTS: Project[] = [
       'A real-time fractal explorer and video renderer, after Mandelbulber. Hold still and the image refines progressively with anti-aliasing, depth of field, soft shadows and ray-traced ambient occlusion; move and it drops to a fast preview. Mandelbulb and Mandelbox formulas, each with a Julia mode.',
     tags: ['WebGPU', 'WGSL', 'TypeScript', 'ygg-engine'],
     links: [
-      { label: 'Open', href: 'https://mozabes.github.io/mandelbulb/' },
-      { label: 'Docs', href: 'https://mozabes.github.io/mandelbulb/docs/' },
+      { label: 'Open', href: 'https://ygg-bulb.mikeobrien.io/' },
+      { label: 'Docs', href: 'https://ygg-bulb.mikeobrien.io/docs/' },
       { label: 'GitHub', href: 'https://github.com/mozabes/mandelbulb' },
     ],
   },
@@ -130,11 +133,11 @@ const PROJECTS: Project[] = [
     blurb:
       'Two party games for a room full of phones, and three WebGPU games built on my own engine, where everything on screen is a signed-distance field or raymarched.',
     items: [
-      { name: 'Yggster', text: 'Music timeline party game. Place each song by its year; Claude builds printable card decks with QR codes.', href: 'https://yggster.mikeobrien.io' },
-      { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://yggbowl.mikeobrien.io' },
-      { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://mozabes.github.io/geometry-wars/' },
-      { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://mozabes.github.io/galewing/' },
-      { name: 'Webhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://mozabes.github.io/webhawk/' },
+      { name: 'Yggster', text: 'Music timeline party game. Place each song by its year; Claude builds printable card decks with QR codes.', href: 'https://ygg-ster.mikeobrien.io' },
+      { name: 'YggBowl', text: 'Salad Bowl on one phone passed around the room: Taboo, charades and one-word rounds.', href: 'https://ygg-bowl.mikeobrien.io' },
+      { name: 'Lattice', text: 'Neon twin-stick arena shooter on a spring-mass grid. Waveform mode turns any song into the level.', href: 'https://lattice.mikeobrien.io/' },
+      { name: 'Galewing', text: 'Storybook vertical shmup: one full stage from sea to clouds, toon-raymarched, synthesised music.', href: 'https://galewing.mikeobrien.io/' },
+      { name: 'Webhawk', text: 'Arcade air combat over a raymarched island range, jet and VTOL modes. A rough draft.', href: 'https://webhawk.mikeobrien.io/' },
     ],
     tags: ['WebGPU', 'WGSL', 'Socket.IO', 'Claude API', 'ygg-engine'],
     links: [{ label: 'GitHub', href: 'https://github.com/mozabes' }],
@@ -153,12 +156,12 @@ const PROJECTS: Project[] = [
     blurb:
       'The shared foundation under my six sports sites. Each one shows its league’s games, where to watch them, standings, scores and highlights. ygg-sports holds everything they have in common, so each site only adds what makes its league different.',
     items: [
-      { name: 'ygg-nba', text: 'Basketball: tonight’s games, standings, box scores and highlights.', href: 'https://nba.mikeobrien.io' },
-      { name: 'ygg-nfl', text: 'Football, week by week, with the playoff picture.', href: 'https://nfl.mikeobrien.io' },
-      { name: 'ygg-mlb', text: 'Baseball, day by day, through the World Series.', href: 'https://mlb.mikeobrien.io' },
-      { name: 'ygg-nhl', text: 'Hockey: tonight’s games, standings, box scores and highlights.', href: 'https://nhl.mikeobrien.io' },
-      { name: 'ygg-ncaaf', text: 'College football, week by week, with the rankings, bowls and playoff.', href: 'https://ncaaf.mikeobrien.io' },
-      { name: 'ygg-mls', text: 'Soccer: matches, standings and the playoffs, through MLS Cup.', href: 'https://mls.mikeobrien.io' },
+      { name: 'ygg-nba', text: 'Basketball: tonight’s games, standings, box scores and highlights.', href: 'https://ygg-nba.mikeobrien.io' },
+      { name: 'ygg-nfl', text: 'Football, week by week, with the playoff picture.', href: 'https://ygg-nfl.mikeobrien.io' },
+      { name: 'ygg-mlb', text: 'Baseball, day by day, through the World Series.', href: 'https://ygg-mlb.mikeobrien.io' },
+      { name: 'ygg-nhl', text: 'Hockey: tonight’s games, standings, box scores and highlights.', href: 'https://ygg-nhl.mikeobrien.io' },
+      { name: 'ygg-ncaaf', text: 'College football, week by week, with the rankings, bowls and playoff.', href: 'https://ygg-ncaaf.mikeobrien.io' },
+      { name: 'ygg-mls', text: 'Soccer: matches, standings and the playoffs, through MLS Cup.', href: 'https://ygg-mls.mikeobrien.io' },
     ],
     tags: ['React', 'Hono', 'SQLite', 'YouTube Data API', 'ygg-ui'],
     links: [{ label: 'GitHub', href: 'https://github.com/mozabes/ygg-sports' }],
