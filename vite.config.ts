@@ -48,4 +48,8 @@ function terrainEditorSave(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), terrainEditorSave()] });
+export default defineConfig({
+  plugins: [react(), terrainEditorSave()],
+  // ygg-ui is a linked folder with its own node_modules; keep one copy of React.
+  resolve: { dedupe: ['react', 'react-dom'] },
+});

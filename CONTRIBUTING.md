@@ -1,6 +1,6 @@
 # Contributing
 
-`portfolio` is a private repo. If you can read this, you're either me or someone I asked in.
+This is the source of my personal site, https://mikeobrien.io.
 
 This is my personal site. The words, the art and the résumé are mine, so content changes need to come from me.
 

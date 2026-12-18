@@ -8,7 +8,7 @@ nav leads to About, Projects, Art and Work; the terrain lowers on a spring as a 
 ```bash
 npm install
 npm run dev      # http://localhost:5190
-npm run build    # dist/, served statically by ygg-platform
+npm run build    # dist/
 ```
 
 - `src/intro/`: SVG-mask intro and the fly-through. Timings in `T` at the top of `Intro.tsx`.
@@ -29,4 +29,7 @@ Dev-only routes, dropped from production builds:
 - `/editor`: terrain editor (shape, orbit, pan, tilt, bend); saves to `public/terrain.json`.
 - `/snap`: renders the terrain off-screen into a 2D canvas so a headless browser can screenshot it.
 
-UI components come from `@mozabes/ygg-ui` (sibling repo, installed from its packed tarball).
+UI components come from `@mozabes/ygg-ui`, linked as a folder at `../ygg-ui`; build it first (`yarn build`).
+
+This is the `mozabes/mozabes.github.io` repo. A push to `main` builds and publishes
+https://mikeobrien.io (`.github/workflows/pages.yml`).

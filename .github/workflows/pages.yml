@@ -1,0 +1,51 @@
+name: portfolio (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: portfolio
+      - uses: actions/checkout@v4
+        with:
+          repository: mozabes/ygg-ui
+          path: ygg-ui
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build ygg-ui
+        working-directory: ygg-ui
+        run: yarn install --immutable && yarn build
+      - name: Build site
+        working-directory: portfolio
+        run: npm ci && npm run build && cp dist/index.html dist/404.html  # 404.html: links straight to /projects etc.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: portfolio/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
