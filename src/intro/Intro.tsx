@@ -3,7 +3,7 @@ import './Intro.css';
 import { isTouchDevice, terrainReady } from '../terrain/ready';
 
 interface IntroProps {
-  /** Called once the zoom has fully revealed the page (or the intro was skipped). */
+  /** Called once the zoom has fully revealed the page. */
   onDone: () => void;
 }
 
@@ -122,7 +122,7 @@ function measureO(font: string, size: number) {
  * Near-black screen with "Hi! / I'm Mike / O'Brien" in white, left-aligned. The O is a solid oval
  * cut out of the dark layer (an SVG mask), the one window onto the live page behind. The words
  * arrive one at a time; then everything rushes toward the camera through the O until the window
- * fills the screen and the layer is gone. Click or press any key to skip.
+ * fills the screen and the layer is gone. It always plays through: nothing skips it.
  */
 export function Intro({ onDone }: IntroProps) {
   const svg = useRef<SVGSVGElement>(null);
@@ -257,18 +257,7 @@ export function Intro({ onDone }: IntroProps) {
     };
     const zoomTimer = window.setTimeout(() => (zoomRaf = requestAnimationFrame(zoomTick)), zoomAt);
 
-    const skip = () => {
-      anims.forEach((a) => a.finish());
-      clearTimeout(zoomTimer);
-      cancelAnimationFrame(zoomRaf);
-      setZoom(1);
-      finish();
-    };
-    window.addEventListener('pointerdown', skip);
-    window.addEventListener('keydown', skip);
     return () => {
-      window.removeEventListener('pointerdown', skip);
-      window.removeEventListener('keydown', skip);
       anims.forEach((a) => a.cancel());
       clearTimeout(zoomTimer);
       cancelAnimationFrame(zoomRaf);
