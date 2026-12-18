@@ -217,14 +217,23 @@
 
 .work-logo {
   --ygg-card-background: white;
-  align-items: center;
-  justify-content: center;
   height: 11rem;
 }
 
-.work-logo img {
-  height: 3.25rem;
+/* The card's body fills its height, so the logo is centred there. */
+.work-logo > [data-slot='card-body'] {
+  display: grid;
+  place-items: center;
+}
+
+.work-logo [data-slot='card-body'] > span {
   max-width: 60%;
+}
+
+.work-logo img {
+  width: auto;
+  height: 3.25rem;
+  max-width: 100%;
 }
 
 .work-highlights {
