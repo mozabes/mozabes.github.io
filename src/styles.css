@@ -204,6 +204,19 @@ body {
   font-weight: 500;
 }
 
+/* Opening the menu focuses its first item, and ygg-ui shades the focused one, which read as About
+   being the current page. Shade on focus only for keyboards; a press still shades. */
+.landing-menu-item:focus:not(:focus-visible, :hover, :active) {
+  background-color: transparent;
+}
+
+/* Touch screens: some browsers count that focus as visible, so never shade it there. */
+@media (hover: none) {
+  .landing-menu-item:focus:not(:active) {
+    background-color: transparent;
+  }
+}
+
 @media (max-width: 40rem) {
   .landing-nav {
     display: none;
