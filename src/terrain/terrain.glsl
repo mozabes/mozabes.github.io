@@ -51,6 +51,7 @@ const uint S_LINEWIDTH = 20u;
 const uint S_GLOW = 21u;
 const uint S_HUESTART = 22u;
 const uint S_HUEPERLINE = 23u;
+const uint S_MORPH = 24u;
 
 const float DEG = 0.017453292;
 const float TAU = 6.283185307;
@@ -71,23 +72,28 @@ uint ihash(int ix, int iy, uint seed) {
   return h;
 }
 
+/// A lattice corner's slope. `spin` turns each one at its own rate and direction, so hills rise and
+/// sink in place.
+vec2 slope(int ix, int iy, uint seed, float spin) {
+  uint h = ihash(ix, iy, seed);
+  float rate = (0.6 + float(h & 255u) / 320.0) * ((h & 256u) == 0u ? 1.0 : -1.0);
+  float a = float(h) * (TAU / 4294967296.0) + spin * rate;
+  return vec2(cos(a), sin(a));
+}
+
 /// Gradient noise with a quintic fade (C2-smooth, so contours never crease). Roughly -1..1.
-float gnoise(vec2 p, uint seed) {
+float gnoise(vec2 p, uint seed, float spin) {
   ivec2 i = ivec2(floor(p));
   vec2 f = p - floor(p);
-  float a0 = float(ihash(i.x, i.y, seed)) * (TAU / 4294967296.0);
-  float a1 = float(ihash(i.x + 1, i.y, seed)) * (TAU / 4294967296.0);
-  float a2 = float(ihash(i.x, i.y + 1, seed)) * (TAU / 4294967296.0);
-  float a3 = float(ihash(i.x + 1, i.y + 1, seed)) * (TAU / 4294967296.0);
-  float g00 = dot(vec2(cos(a0), sin(a0)), f);
-  float g10 = dot(vec2(cos(a1), sin(a1)), f - vec2(1.0, 0.0));
-  float g01 = dot(vec2(cos(a2), sin(a2)), f - vec2(0.0, 1.0));
-  float g11 = dot(vec2(cos(a3), sin(a3)), f - vec2(1.0, 1.0));
+  float g00 = dot(slope(i.x, i.y, seed, spin), f);
+  float g10 = dot(slope(i.x + 1, i.y, seed, spin), f - vec2(1.0, 0.0));
+  float g01 = dot(slope(i.x, i.y + 1, seed, spin), f - vec2(0.0, 1.0));
+  float g11 = dot(slope(i.x + 1, i.y + 1, seed, spin), f - vec2(1.0, 1.0));
   vec2 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return 1.4 * mix(mix(g00, g10, w.x), mix(g01, g11, w.x), w.y);
 }
 
-float fbm(vec2 p0, uint octaves, float gain, uint seed) {
+float fbm(vec2 p0, uint octaves, float gain, uint seed, float spin) {
   float c = cos(0.6);
   float s = sin(0.6);
   vec2 p = p0;
@@ -95,7 +101,7 @@ float fbm(vec2 p0, uint octaves, float gain, uint seed) {
   float amp = 1.0;
   float norm = 0.0;
   for (uint i = 0u; i < octaves; i++) {
-    sum += amp * gnoise(p, seed + i);
+    sum += amp * gnoise(p, seed + i, spin);
     norm += amp;
     amp *= gain;
     p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * 2.03;
@@ -112,9 +118,9 @@ float shapeHeight(float x, float y) {
   float sa = sin(sv(S_UNDANGLE) * DEG);
   vec2 q = vec2((ca * x + sa * y) / (sv(S_UNDSCALE) * sv(S_UNDSTRETCH)), (-sa * x + ca * y) / sv(S_UNDSCALE))
          + t * sv(S_DRIFT) * vec2(0.02, 0.013);
-  vec2 warp = vec2(fbm(q * 0.5 + vec2(5.2, 1.3), 2u, 0.5, seed + 50u), fbm(q * 0.5 + vec2(1.7, 9.2), 2u, 0.5, seed + 80u));
+  vec2 warp = vec2(fbm(q * 0.5 + vec2(5.2, 1.3), 2u, 0.5, seed + 50u, 0.0), fbm(q * 0.5 + vec2(1.7, 9.2), 2u, 0.5, seed + 80u, 0.0));
   q += sv(S_UNDWARP) * warp;
-  float und = sv(S_UNDAMP) * fbm(q, 5u, sv(S_UNDROUGH), seed);
+  float und = sv(S_UNDAMP) * fbm(q, 5u, sv(S_UNDROUGH), seed, t * sv(S_MORPH));
   // Ridge: a broad raised band across the whole plane.
   float ra = sv(S_RIDGEANGLE) * DEG;
   float d = (sin(ra) * x - cos(ra) * y + sv(S_RIDGEOFFSET)) / sv(S_RIDGEWIDTH);

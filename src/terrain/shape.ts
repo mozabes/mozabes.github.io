@@ -45,6 +45,8 @@ export interface Shape {
   glow: number;
   hueStart: number;
   huePerLine: number;
+  /** How fast hills rise and sink in place (radians/s their slopes turn; 0 = only drift). */
+  morph: number;
 }
 
 export interface ShapeField {
@@ -85,6 +87,8 @@ export const SHAPE_FIELDS: ShapeField[] = [
   { key: 'glow', group: 'Lines', label: 'Glow', min: 0, max: 2, step: 0.05 },
   { key: 'hueStart', group: 'Lines', label: 'Colour of the line at z = 0', min: 0, max: 1, step: 0.01 },
   { key: 'huePerLine', group: 'Lines', label: 'Colour change per line', min: -0.25, max: 0.25, step: 0.002 },
+  // Last because the order is the uniform order; the editor still lists it under its group.
+  { key: 'morph', group: 'Undulations', label: 'Rise and fall speed', min: 0, max: 1.5, step: 0.01 },
 ];
 
 export interface TerrainDoc {
@@ -128,6 +132,7 @@ export const DEFAULT_DOC: TerrainDoc = {
     glow: 0.8,
     hueStart: 0.85,
     huePerLine: 0.04,
+    morph: 0.3,
   },
 };
 
@@ -143,14 +148,19 @@ function hash(ix: number, iy: number, seed: number): number {
   return h;
 }
 
-/** 2D gradient noise with a quintic fade (C2-smooth, so contours don't crease). Roughly −1..1. */
-function gnoise(x: number, y: number, seed: number): number {
+/**
+ * 2D gradient noise with a quintic fade (C2-smooth, so contours don't crease). Roughly −1..1.
+ * `spin` turns each lattice slope, at its own rate and direction, so hills rise and sink in place.
+ */
+function gnoise(x: number, y: number, seed: number, spin: number): number {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const fx = x - ix;
   const fy = y - iy;
   const g = (cx: number, cy: number) => {
-    const a = (hash(ix + cx, iy + cy, seed) / 4294967296) * Math.PI * 2;
+    const h = hash(ix + cx, iy + cy, seed);
+    const rate = (0.6 + (h & 255) / 320) * ((h & 256) === 0 ? 1 : -1);
+    const a = (h / 4294967296) * Math.PI * 2 + spin * rate;
     return Math.cos(a) * (fx - cx) + Math.sin(a) * (fy - cy);
   };
   const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
@@ -164,12 +174,12 @@ const OCT_C = Math.cos(0.6);
 const OCT_S = Math.sin(0.6);
 
 /** Fractal sum, each octave rotated a little so the grid never lines up. Normalised to ~−1..1. */
-function fbm(x: number, y: number, octaves: number, gain: number, seed: number): number {
+function fbm(x: number, y: number, octaves: number, gain: number, seed: number, spin = 0): number {
   let sum = 0;
   let amp = 1;
   let norm = 0;
   for (let i = 0; i < octaves; i++) {
-    sum += amp * gnoise(x, y, seed + i);
+    sum += amp * gnoise(x, y, seed + i, spin);
     norm += amp;
     amp *= gain;
     const nx = (OCT_C * x - OCT_S * y) * 2.03;
@@ -193,7 +203,7 @@ export function shapeHeight(s: Shape, x: number, y: number, t = 0): number {
   const wy = fbm(qx * 0.5 + 1.7, qy * 0.5 + 9.2, 2, 0.5, s.seed + 80);
   qx += s.undWarp * wx;
   qy += s.undWarp * wy;
-  const und = s.undAmp * fbm(qx, qy, 5, s.undRough, s.seed);
+  const und = s.undAmp * fbm(qx, qy, 5, s.undRough, s.seed, t * s.morph);
 
   // Ridge: a broad raised band across the whole plane.
   const ra = s.ridgeAngle * DEG;

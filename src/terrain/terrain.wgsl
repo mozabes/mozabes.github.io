@@ -55,6 +55,7 @@ const S_LINEWIDTH: u32 = 20u;
 const S_GLOW: u32 = 21u;
 const S_HUESTART: u32 = 22u;
 const S_HUEPERLINE: u32 = 23u;
+const S_MORPH: u32 = 24u;
 
 const DEG: f32 = 0.017453292;
 const TAU: f32 = 6.283185307;
@@ -74,23 +75,28 @@ fn ihash(ix: i32, iy: i32, seed: u32) -> u32 {
   return h;
 }
 
+/// A lattice corner's slope. `spin` turns each one at its own rate and direction, so hills rise and
+/// sink in place.
+fn slope(ix: i32, iy: i32, seed: u32, spin: f32) -> vec2f {
+  let h = ihash(ix, iy, seed);
+  let rate = (0.6 + f32(h & 255u) / 320.0) * select(-1.0, 1.0, (h & 256u) == 0u);
+  let a = f32(h) * (TAU / 4294967296.0) + spin * rate;
+  return vec2f(cos(a), sin(a));
+}
+
 /// Gradient noise with a quintic fade (C2-smooth, so contours never crease). Roughly -1..1.
-fn gnoise(p: vec2f, seed: u32) -> f32 {
+fn gnoise(p: vec2f, seed: u32, spin: f32) -> f32 {
   let i = vec2i(floor(p));
   let f = p - floor(p);
-  let a0 = f32(ihash(i.x, i.y, seed)) * (TAU / 4294967296.0);
-  let a1 = f32(ihash(i.x + 1, i.y, seed)) * (TAU / 4294967296.0);
-  let a2 = f32(ihash(i.x, i.y + 1, seed)) * (TAU / 4294967296.0);
-  let a3 = f32(ihash(i.x + 1, i.y + 1, seed)) * (TAU / 4294967296.0);
-  let g00 = dot(vec2f(cos(a0), sin(a0)), f);
-  let g10 = dot(vec2f(cos(a1), sin(a1)), f - vec2f(1.0, 0.0));
-  let g01 = dot(vec2f(cos(a2), sin(a2)), f - vec2f(0.0, 1.0));
-  let g11 = dot(vec2f(cos(a3), sin(a3)), f - vec2f(1.0, 1.0));
+  let g00 = dot(slope(i.x, i.y, seed, spin), f);
+  let g10 = dot(slope(i.x + 1, i.y, seed, spin), f - vec2f(1.0, 0.0));
+  let g01 = dot(slope(i.x, i.y + 1, seed, spin), f - vec2f(0.0, 1.0));
+  let g11 = dot(slope(i.x + 1, i.y + 1, seed, spin), f - vec2f(1.0, 1.0));
   let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return 1.4 * mix(mix(g00, g10, w.x), mix(g01, g11, w.x), w.y);
 }
 
-fn fbm(p0: vec2f, octaves: u32, gain: f32, seed: u32) -> f32 {
+fn fbm(p0: vec2f, octaves: u32, gain: f32, seed: u32, spin: f32) -> f32 {
   let c = cos(0.6);
   let s = sin(0.6);
   var p = p0;
@@ -98,7 +104,7 @@ fn fbm(p0: vec2f, octaves: u32, gain: f32, seed: u32) -> f32 {
   var amp = 1.0;
   var norm = 0.0;
   for (var i = 0u; i < octaves; i++) {
-    sum += amp * gnoise(p, seed + i);
+    sum += amp * gnoise(p, seed + i, spin);
     norm += amp;
     amp *= gain;
     p = vec2f(c * p.x - s * p.y, s * p.x + c * p.y) * 2.03;
@@ -115,9 +121,9 @@ fn shapeHeight(x: f32, y: f32) -> f32 {
   let sa = sin(sv(S_UNDANGLE) * DEG);
   var q = vec2f((ca * x + sa * y) / (sv(S_UNDSCALE) * sv(S_UNDSTRETCH)), (-sa * x + ca * y) / sv(S_UNDSCALE))
         + t * sv(S_DRIFT) * vec2f(0.02, 0.013);
-  let warp = vec2f(fbm(q * 0.5 + vec2f(5.2, 1.3), 2u, 0.5, seed + 50u), fbm(q * 0.5 + vec2f(1.7, 9.2), 2u, 0.5, seed + 80u));
+  let warp = vec2f(fbm(q * 0.5 + vec2f(5.2, 1.3), 2u, 0.5, seed + 50u, 0.0), fbm(q * 0.5 + vec2f(1.7, 9.2), 2u, 0.5, seed + 80u, 0.0));
   q += sv(S_UNDWARP) * warp;
-  let und = sv(S_UNDAMP) * fbm(q, 5u, sv(S_UNDROUGH), seed);
+  let und = sv(S_UNDAMP) * fbm(q, 5u, sv(S_UNDROUGH), seed, t * sv(S_MORPH));
   // Ridge: a broad raised band across the whole plane.
   let ra = sv(S_RIDGEANGLE) * DEG;
   let d = (sin(ra) * x - cos(ra) * y + sv(S_RIDGEOFFSET)) / sv(S_RIDGEWIDTH);
