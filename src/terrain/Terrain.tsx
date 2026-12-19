@@ -46,6 +46,9 @@ const LOWER_YAW = 0.14;
  * top) at the left and right edges: the land rolls clockwise so more of it shows on the left.
  */
 const LOWER_LINE: LowerLine = { left: -0.4, right: -0.82 };
+/** Phones: a little lower, to leave more of the small screen to the text. */
+const LOWER_LINE_PHONE: LowerLine = { left: -0.52, right: -0.9 };
+const PHONE_WIDTH = 640;
 
 /**
  * The site's full-screen terrain, as saved from /editor (public/terrain.json). Falls back to a
@@ -123,7 +126,7 @@ export function Terrain({ fadeIn = 1.2, className, lowered = false }: TerrainPro
         const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
         if (aspect !== solvedAspect) {
           solvedAspect = aspect;
-          ({ theta, roll } = solveLowered(pts, home, aspect, LOWER_LINE, LOWER_YAW));
+          ({ theta, roll } = solveLowered(pts, home, aspect, canvas.clientWidth <= PHONE_WIDTH ? LOWER_LINE_PHONE : LOWER_LINE, LOWER_YAW));
         }
         const goal = loweredRef.current ? 1 : 0;
         if (still) {

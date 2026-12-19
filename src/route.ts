@@ -1,7 +1,7 @@
 import { pastel } from './palette';
 import { useEffect, useState } from 'react';
 
-export type Route = 'home' | 'about' | 'art' | 'projects' | 'work';
+export type Route = 'home' | 'about' | 'projects' | 'work';
 
 /**
  * Each page's colour, from the terrain's pastel spectrum so it matches the contour lines: the
@@ -10,7 +10,6 @@ export type Route = 'home' | 'about' | 'art' | 'projects' | 'work';
 export const PAGES: { route: Exclude<Route, 'home'>; label: string; color: string }[] = [
   { route: 'about', label: 'About', color: pastel(0.6) }, // blue
   { route: 'projects', label: 'Projects', color: pastel(0.36) }, // green
-  { route: 'art', label: 'Art', color: pastel(0.15) }, // yellow
   { route: 'work', label: 'Work', color: pastel(0.93) }, // pink
 ];
 

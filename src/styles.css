@@ -69,6 +69,10 @@ body {
   justify-content: space-between;
   gap: 0.75rem 2rem;
   pointer-events: none;
+  --mono: clamp(3rem, 4.5vw, 4rem);
+  --name-size: clamp(1.5rem, min(4vw, 6.5vh), 4.5rem);
+  /* Fits the name and the monogram alike, so the nav stays put when one folds into the other. */
+  min-height: max(var(--mono), var(--name-size));
 }
 
 .landing-top > * {
@@ -80,7 +84,6 @@ body {
   display: block;
   color: var(--ygg-text-strong);
   text-decoration: none;
-  --mono: clamp(3rem, 4.5vw, 4rem);
 }
 
 /*
@@ -93,7 +96,7 @@ body {
   position: relative;
   z-index: 1;
   margin: 0;
-  font-size: clamp(1.5rem, min(4vw, 6.5vh), 4.5rem);
+  font-size: var(--name-size);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1;
@@ -109,7 +112,7 @@ body {
 .monogram {
   position: absolute;
   left: 0;
-  top: 0;
+  top: calc((var(--name-size) - var(--mono)) / 2); /* centred on the name */
   display: block;
   width: var(--mono);
   height: var(--mono);
@@ -133,13 +136,14 @@ body {
 .landing[data-page='true'] .name {
   position: absolute;
   left: 0;
-  top: 0;
+  top: calc((var(--mono) - var(--name-size)) / 2);
   opacity: 0;
   pointer-events: none;
 }
 
 .landing[data-page='true'] .monogram {
   position: relative;
+  top: 0;
   opacity: 1;
   pointer-events: auto;
 }
@@ -209,14 +213,8 @@ body {
     display: block;
   }
 
-  /* As tall as the monogram on every page, so nothing shifts when the name folds. */
   .landing-top {
     flex-wrap: nowrap;
-    min-height: 3rem;
-  }
-
-  .landing[data-page='true'] .name {
-    top: calc((var(--mono) - 1em) / 2);
   }
 }
 

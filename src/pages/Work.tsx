@@ -272,10 +272,12 @@ export function Work() {
     <Page title="Work" wide>
       <Stack gap="xLarge" align="start" className="work-intro">
         <Text size="xLarge" tone="strong">
-          I get browsers to draw things they weren’t built for: animation, 3D, video, and the design systems around them.
+          Whether it’s beautiful 2D and 3D animation or high-performance streaming of physical AI data, I like getting
+          the most out of the browser. I build products people enjoy using, and the dependable, extensible libraries and
+          design systems behind them.
         </Text>
         <Text size="large">
-          Lately that has meant Physical AI: better visualization, annotation workflows, and faster querying and storage
+          Lately my focus has been Physical AI: better visualization, annotation workflows, and faster querying and storage
           for multimodal data, plus whatever else the job needs. I’ve fully embraced today’s high-velocity agentic
           workflows, and I’ve never been more productive.
         </Text>

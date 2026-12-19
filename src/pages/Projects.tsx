@@ -72,7 +72,7 @@ const PROJECTS: Project[] = [
       'My personal life dashboard, and the project that does the most. My notes live in an Obsidian vault of plain Markdown files, and ygg-me is a fast, friendly app over the top of them: there is no database, the vault is the source of truth, and I can still hand-edit anything in Obsidian without the two ever clobbering each other.',
       'The dashboard pulls the day together: open todos, today’s health and nutrition logs, and the workout planned for that weekday, with exercises linked to a library of muscles and equipment. Todos carry descriptions and checklists; health, nutrition and workout logs are tracked over time.',
       'Beyond that it keeps my recipes, my contacts, and drag-and-drop rankings of the films and games I love. It browses my photo, movie and TV libraries straight off a home media drive, with a virtualised photo grid that stays smooth however large the library gets.',
-      'It’s built to run on my own machine behind Google sign-in, with nginx and oauth2-proxy in front and the app bound to localhost.',
+      'It’s built to run on my own machine behind Google sign-in, with nginx and oauth2-proxy in front.',
     ],
     tags: ['React', 'TanStack Query', 'Node', 'Express', 'Markdown', 'oauth2-proxy'],
     links: [],
@@ -81,7 +81,7 @@ const PROJECTS: Project[] = [
     name: 'Huddle',
     media: [shot('huddle.mp4', 'Huddle with a made-up team: answering a game RSVP, auto-filling a fair lineup, stepping through a past game quarter by quarter on the pitch, then team stats and the message board.')],
     blurb:
-      'A youth soccer team app for coaches and parents, built for my kid’s under-7 team. Schedule with RSVPs and a calendar feed, a lineup planner on a pitch graphic that handles substitutions across the quarters, game-day mode, stats, a message board and notes. Phone first.',
+      'A youth soccer team app for coaches and parents, built for my kid’s under-7 team. Schedule with RSVPs and a calendar feed, a lineup planner on a pitch graphic that handles substitutions across the quarters, game-day mode, stats, a message board and notes.',
     tags: ['React', 'Hono', 'Postgres', 'Better Auth'],
     links: [],
   },

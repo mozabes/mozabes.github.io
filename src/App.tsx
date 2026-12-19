@@ -4,11 +4,10 @@ import { Intro } from './intro/Intro';
 import { Landing } from './Landing';
 import { routeFromPath, useRoute, type Route } from './route';
 import { About } from './pages/About';
-import { Art } from './pages/Art';
 import { Projects } from './pages/Projects';
 import { Work } from './pages/Work';
 
-const PAGE: Record<Exclude<Route, 'home'>, () => React.JSX.Element> = { about: About, art: Art, projects: Projects, work: Work };
+const PAGE: Record<Exclude<Route, 'home'>, () => React.JSX.Element> = { about: About, projects: Projects, work: Work };
 
 export function App() {
   const route = useRoute();
