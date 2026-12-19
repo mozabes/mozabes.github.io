@@ -1,4 +1,5 @@
 import { Card, Grid, Heading, Image, Link, Stack, Tag, Text } from '@mozabes/ygg-ui';
+import { ratioOf } from './mediaRatio';
 import { Page } from './Page';
 
 interface Project {
@@ -168,14 +169,14 @@ const PROJECTS: Project[] = [
   },
 ];
 
-/** A project's screenshots and clips. An .mp4 plays muted on a loop, with the .webp of the same name as its poster. */
+/** A project's screenshots and clips. Not lazy: inside the page's own scroller that waits until they're nearly in view. An .mp4 plays muted on a loop, with the .webp of the same name as its poster. */
 function Media({ items = [] }: { items?: { src: string; alt: string }[] }) {
   return items.map((m) => (
     <Card key={m.src} padded={false} className="media">
       {m.src.endsWith('.mp4') ? (
-        <video src={m.src} poster={m.src.replace(/\.mp4$/, '.webp')} aria-label={m.alt} autoPlay muted loop playsInline />
+        <video src={m.src} poster={m.src.replace(/\.mp4$/, '.webp')} aria-label={m.alt} autoPlay muted loop playsInline style={{ aspectRatio: ratioOf(m.src) }} />
       ) : (
-        <Image src={m.src} alt={m.alt} width="100%" />
+        <Image src={m.src} alt={m.alt} width="100%" ratio={ratioOf(m.src)} loading="eager" />
       )}
     </Card>
   ));

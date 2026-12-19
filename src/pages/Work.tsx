@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AspectRatio, Button, Card, Grid, Heading, Image, Link, List, Stack, Text, Toggle } from '@mozabes/ygg-ui';
 import { pastel } from '../palette';
+import { ratioOf } from './mediaRatio';
 import { Page } from './Page';
 
 /**
@@ -219,13 +220,13 @@ function MediaView({ media }: { media: Media }) {
     case 'logo':
       return (
         <Card padded={false} className="media work-logo">
-          <Image src={media.src} alt={media.alt} fit="contain" />
+          <Image src={media.src} alt={media.alt} fit="contain" loading="eager" />
         </Card>
       );
     default:
       return (
         <Card padded={false} className="media" data-light={media.light || undefined}>
-          <Image src={media.src} alt={media.alt} width="100%" fit="contain" />
+          <Image src={media.src} alt={media.alt} width="100%" fit="contain" ratio={ratioOf(media.src)} loading="eager" />
         </Card>
       );
   }
