@@ -25,8 +25,11 @@
   --ygg-container-max: 46rem;
 }
 
-.page-column[data-wide] {
-  --ygg-container-max: 62rem;
+/* Desktop only: on phones and tablets a wide page keeps the same side margins as the others. */
+@media (min-width: 70.01rem) {
+  .page-column[data-wide] {
+    --ygg-container-max: 62rem;
+  }
 }
 
 .page-title {
