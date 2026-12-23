@@ -13,12 +13,12 @@ const JOBS = [
   {
     title: 'Senior Software Engineer',
     company: 'Voxel51',
-    years: '2026 – present',
-    about: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. It’s used in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
+    years: 'Mar 2026 – present',
+    about: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. Teams use it in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
     points: [
-      'Built multimodal annotation and review across camera, 3D and temporal data.',
+      'Built annotation and review tools across camera, 3D and temporal data.',
       'Designed and built the tiling layout, playback engine and timeline that became the foundation of FiftyOne’s sample view, replacing the separate sample pages with one experience for every media type.',
-      'Added audio to FiftyOne: streaming, container-agnostic multi-track playback kept in sync with video, 3D and sensor streams on one timeline.',
+      'Added streaming multi-track audio, kept in sync with video, 3D and sensor data.',
       'Lead maintainer of the company’s React design system: removed its MUI dependency, built a Figma-aligned token system (primitive and semantic tokens, light and dark modes), and moved the app’s hard-coded colors onto tokens.',
       'Led platform modernization of the FiftyOne app: moved the enterprise app from Next.js to Vite and React Router, and laid the groundwork for the Recoil → Jotai migration.',
       'Improved performance across the app: lazy-loaded heavy panels to cut the entry bundle, batched 3D rendering, virtualized timeline tracks, and sped up server-side video label reads.',
@@ -27,72 +27,89 @@ const JOBS = [
   {
     title: 'Senior Software Engineer',
     company: 'Applied Intuition',
-    years: '2021 – 2025',
+    years: 'Jun 2021 – Jun 2025',
     points: [
-      'Led the company’s design system and React component library, used across every internal and external product, with full Storybook documentation and screenshot tests.',
-      'Improved ThreeJS visualization performance through shader optimizations, standardized level of detail, geometry batching and reuse, and faster map loading.',
-      'Led the refactor of the core visualization product, removing technical debt and enabling previously impossible features such as multiple camera angles of one scene.',
-      'Rolled out a company-wide redesign: new primary navigation, full route parity, and docs and videos to onboard customers.',
-      'Built end-to-end, performance-focused visualization features (C++/Python, gRPC, TypeScript/React/ThreeJS).',
-      'Mentored engineers in WebGL, TypeScript and CSS through office hours, pairing and project proposal reviews.',
+      'Led the company-wide product redesign: new primary navigation, every existing route carried over, and docs and videos to bring customers across.',
+      'Built end-to-end features for playing back, navigating and editing simulation visualizations, from the React and TypeScript interface through gRPC to C++ and Python services.',
+      'Led the design system and React component library used across every internal and external product, with Storybook docs and screenshot tests.',
+      'Led the refactor of the core visualization product, making new features possible, such as viewing one scene from multiple cameras.',
+      'Improved ThreeJS rendering and map loading for large scenes via JS performance tuning, GPU optimizations, and shader improvements.',
+      'Mentored engineers in TypeScript, CSS and WebGL through office hours, pairing and proposal reviews.',
     ],
   },
   {
-    title: 'Senior Front End Engineer',
+    title: 'Senior Frontend Engineer',
     company: 'Facebook',
-    years: '2018 – 2021',
+    years: 'Jul 2018 – Feb 2021',
     points: [
-      'Lead engineer for Keyframes, the 2D vector animation format and renderer used in Facebook, Instagram, WhatsApp, Messenger and Messenger Kids, including the Facebook reactions, the animated wordmark and Messenger stickers.',
-      'Co-authored the Keyframes v3 file format, shrinking animation files to 40% of their previous size with FlatBuffers.',
-      'Built a React/Redux Adobe After Effects plugin for animators to export, preview and configure Keyframes animations.',
+      'Brought Facebook Reactions to life: drove the work to animate Like, Love, Haha, Wow, Sad and Angry everywhere they appear on Facebook.',
+      'Lead engineer for Keyframes, the animation format and renderer behind Facebook Reactions, also used in Instagram, WhatsApp, Messenger and Messenger Kids.',
+      'Built the React and Redux After Effects plugins that animators used to preview, configure and export work for Keyframes and personalized videos.',
+      'Authored the Keyframes v3 file format, making animation files up to 5x smaller than previously.',
       'Onboarded and mentored interns, new hires and junior engineers.',
     ],
   },
   {
-    title: 'Front End Engineer',
+    title: 'Frontend Engineer',
     company: 'Facebook',
-    years: '2016 – 2018',
+    years: 'Feb 2016 – Jul 2018',
     points: [
-      'Lead engineer on personalized videos: a Node.js templating system combining creative assets with user photos and data, generating 50 billion videos a year.',
-      'Designed an art pipeline that turned weeks of engineering into hours, growing the number of video templates more than 4×.',
-      'Took Birthday, Year in Review, Anniversary, Friendversary and Monthly Recap videos from concept through release.',
-      'Added motion blur and text support to the C++ Skia video renderer.',
-      'Built an internal React app that cut the i18n process from two weeks to one day.',
-      'Created React Native / OpenGL slideshows that turn people’s photos into animated stories in the iOS app.',
+      'Lead engineer on Facebook’s suite of “personalized videos”. Developed Node.js templating system to combine creative deliverables with user data/photos into unique & personalized videos. These templates are used to generate ~50 billion videos a year.',
+      'Designed and implemented an art pipeline to take creative deliverables and turn them into production assets. This turned weeks of engineering work into hours of work and as a result we were able to increase the amount of video templates by >4x.',
+      'Worked on creative design, concepting, production, technical implementation, and release, for the personalized Birthday, Year In Review, Anniversary, Friendversary, and Monthly Recaps videos.',
+      'Added motion blur & text functionality to the C++ Skia video renderer.',
+      'Created internal React app allowing linguists to perform i18n process in 1 day vs 2 weeks.',
+      'Designed and created React Native / OpenGL slideshows that take users’ photos and turn them into animated slideshows for the iOS app.',
+      'Created a geo-location based utility for alerting users of events happening close to their current location. Included internal management dashboard as well as client surfaces.',
     ],
   },
   {
     title: 'Head of Platform',
     company: 'Famous',
-    years: '2014 – 2016',
+    years: 'Jul 2014 – Jan 2016',
     points: [
-      'Led development of the Famous rendering engine, a 3D renderer and scene graph targeting both DOM and WebGL.',
-      'Managed and grew the team from 3 to 9 engineers in a year: recruiting, code and performance reviews, mentoring.',
-      'As tech lead, designed the architecture and core rendering pipeline with a focus on performance, API consistency and modularity.',
-      'Release manager for GitHub and npm, community point of contact, and teacher at meetups and Famous events.',
+      'Led the development of the Famous rendering engine, a 3D renderer & scene graph API targeting both DOM & WebGL.',
+      'Engineering Manager responsibilities included recruiting, code reviews, performance reviews, and mentoring junior engineers. Grew the team from 3 to 9 within a year, including 1 remote engineer.',
+      'Tech Lead responsibilities included architecting and implementing the core rendering pipeline and complementary utilities with a focus on performance, API consistency, and modularity.',
+      'Acted as the release manager, cutting and publishing releases to GitHub and npm.',
+      'Acted as main POC for community members to help with issues, discuss roadmaps, and review/accept pull requests.',
+    ],
+  },
+  {
+    title: 'Software Engineer',
+    company: 'Famous',
+    years: 'Dec 2013 – Jul 2014',
+    points: [
+      'Developed layout primitives, utilities, and core rendering features for the initial version of the platform.',
+      'Wrote online tutorials and curriculum to help foster adoption of the platform.',
+      'Taught classes on how to use the platform at meetups and Famous sponsored events.',
     ],
   },
   {
     title: 'Software Engineer',
     company: 'ESPN',
-    years: '2012 – 2013',
+    years: 'Sep 2012 – Aug 2013',
     points: [
-      'Built a Grails app letting show producers push custom overlays to Samsung smart TVs, and designed the on-TV UI.',
-      'Created REST services connecting the control room to connected-TV apps for ad breaks and content.',
-      'Developed a platform for building and deploying live voting apps to ESPN.com and Facebook.',
+      'Created a Grails web application for the production staff to send dynamic content to Samsung TVs via automatic content recognition (ACR).',
+      'Created the UI for content appearing on the TVs.',
+      'Developed RESTful services for the control room to communicate ad breaks and to provide content to applications running on internet connected TVs.',
+      'Developed web application for creating and deploying live voting applications to ESPN.com and Facebook.',
+      'Reworked login for ESPN TV apps running on Yahoo’s platform.',
     ],
   },
   {
     title: 'Systems Engineer',
     company: 'FactSet Research Systems',
-    years: '2011 – 2012',
+    years: 'Jun 2011 – Sep 2012',
     points: [
-      'Transformed raw client and custodial bank portfolio data for the FactSet application, and designed the UI for a bank feed management dashboard.',
+      'Wrote Perl scripts for transforming raw data from clients and custodial banks into formats specific to certain pieces of the FactSet application.',
+      'Maintained the framework responsible for custodial bank feeds (part of an on call rotation).',
+      'Designed the user interface for the new, web-based custodial bank feed management system.',
     ],
   },
 ];
 
-const SKILLS = ['TypeScript', 'React', 'WebGL', 'WebGPU', 'ThreeJS', 'GLSL', '3D Math', 'Web Performance', 'HTML', 'CSS', 'C++', 'Python', 'GraphQL', 'gRPC', 'SQL', 'Bash', 'Git', 'Agentic Coding'];
+const SKILLS = ['React', 'TypeScript', 'Front-End Development', 'Full-Stack Development', 'Design Systems', 'Agentic AI Development', 'WebGPU', 'WebGL', 'JavaScript', 'Node.js', 'HTML', 'CSS', 'ThreeJS', 'GLSL', '3D Math', 'Web Performance', 'C++', 'Python', 'GraphQL', 'gRPC', 'SQL', 'Bash', 'Git'];
 
 const EDUCATION = { school: 'Lehigh University', degree: 'B.S. Computer Science and Business', years: '2007 – 2011' };
 
@@ -117,13 +134,13 @@ a { color: inherit; text-decoration: none; }
 header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5pt solid #1d1d22; padding-bottom: 6pt; }
 h1 { margin: 0; font-size: 24pt; font-weight: 600; letter-spacing: -0.02em; }
 .contact { color: #55555f; text-align: right; }
-h2 { margin: 14pt 0 5pt; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #c2457a; }
-.job { break-inside: avoid; margin-bottom: 8pt; }
-.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12pt; }
+h2 { break-after: avoid; margin: 14pt 0 5pt; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #c2457a; }
+.job { margin-bottom: 8pt; }
+.head { break-after: avoid; display: flex; justify-content: space-between; align-items: baseline; gap: 12pt; }
 .head b { font-weight: 600; font-size: 10.5pt; }
 .years { color: #55555f; white-space: nowrap; }
 ul { margin: 2pt 0 0; padding-left: 12pt; }
-li { margin: 1.5pt 0; }
+li { margin: 1.5pt 0; break-inside: avoid; }
 p { margin: 2pt 0 0; }
 </style></head><body>
 <header>
