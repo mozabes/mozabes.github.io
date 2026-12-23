@@ -54,6 +54,16 @@ const PROJECTS: Project[] = [
     ],
   },
   {
+    name: 'ygg-rattle-wasm',
+    blurb:
+      'Rattle is Anthropic’s programming language for code that can be proved correct. On its own it only makes programs for Linux, so I wrote a compiler that lets them run in a web page or in Node, with threads, files and graphics on the GPU. I used it to build a second web player for ygg-animation.',
+    tags: ['Rattle', 'WebAssembly', 'WebGPU', 'TypeScript'],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-rattle-wasm' },
+      { label: 'Animation player', href: 'https://github.com/mozabes/ygg-animation-rattle' },
+    ],
+  },
+  {
     name: 'ygg-charts',
     media: [shot('ygg-charts.mp4', 'Six ygg-charts restyling live across four themes, then animated WGSL mark and plot shaders.')],
     blurb:
