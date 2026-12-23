@@ -48,7 +48,7 @@ const ROLES: Role[] = [
     line: 'FiftyOne is where teams curate, annotate and explore their visual AI data, and evaluate the models they train on it. It’s used in retail, manufacturing, defense, robotics, autonomous vehicles and more. I work on multimodal playback, annotation and the design system behind the app.',
     highlights: [
       'Multimodal annotation and review across camera, 3D and temporal data',
-      'Designed and built the tiling layout, multimodal playback engine and timeline behind episode playback',
+      'Designed and built the tiling layout, playback engine and timeline that became the foundation of the sample view, replacing the separate sample pages with one experience for every media type',
       'Streaming, container-agnostic multi-track audio, synced with the video, 3D and sensor streams',
       'Moved the enterprise app from Next.js to Vite and React Router',
       'Lead maintainer of the React design system: removed MUI, added Figma-aligned primitive and semantic tokens with light and dark modes',
@@ -100,7 +100,7 @@ const ROLES: Role[] = [
     from: 2016,
     to: 2021,
     hue: 0.58,
-    line: 'Lead engineer on Keyframes, Facebook’s 2D vector animation format and renderer, behind the reactions, the animated wordmark and Messenger stickers. Before that, personalized video.',
+    line: 'Lead engineer on Keyframes, the 2D vector animation format and renderer used in Facebook, Instagram, WhatsApp, Messenger and Messenger Kids, including the reactions, the animated wordmark and Messenger stickers. Before that, personalized video.',
     highlights: [
       'Co-authored the Keyframes v3 file format, rebuilt on FlatBuffers',
       'A React and Redux After Effects plugin for animators to export, preview and configure animations',

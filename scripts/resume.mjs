@@ -17,10 +17,10 @@ const JOBS = [
     about: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. It’s used in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
     points: [
       'Built multimodal annotation and review across camera, 3D and temporal data.',
-      'Created FiftyOne’s multimodal experience end to end: designed and built the tiling layout, the multimodal playback engine and the timeline behind episode playback.',
+      'Designed and built the tiling layout, playback engine and timeline that became the foundation of FiftyOne’s sample view, replacing the separate sample pages with one experience for every media type.',
       'Added audio to FiftyOne: streaming, container-agnostic multi-track playback kept in sync with video, 3D and sensor streams on one timeline.',
       'Lead maintainer of the company’s React design system: removed its MUI dependency, built a Figma-aligned token system (primitive and semantic tokens, light and dark modes), and moved the app’s hard-coded colors onto tokens.',
-      'Led platform modernization of the FiftyOne app: moved the enterprise app from Next.js to Vite and React Router, laid the groundwork for the Recoil → Jotai migration, and unified the sample page into one shell for every media type.',
+      'Led platform modernization of the FiftyOne app: moved the enterprise app from Next.js to Vite and React Router, and laid the groundwork for the Recoil → Jotai migration.',
       'Improved performance across the app: lazy-loaded heavy panels to cut the entry bundle, batched 3D rendering, virtualized timeline tracks, and sped up server-side video label reads.',
     ],
   },
@@ -42,7 +42,7 @@ const JOBS = [
     company: 'Facebook',
     years: '2018 – 2021',
     points: [
-      'Lead engineer for Keyframes, the internal 2D vector animation format and renderer behind the Facebook reactions, the animated wordmark, Messenger stickers and text animations.',
+      'Lead engineer for Keyframes, the 2D vector animation format and renderer used in Facebook, Instagram, WhatsApp, Messenger and Messenger Kids, including the Facebook reactions, the animated wordmark and Messenger stickers.',
       'Co-authored the Keyframes v3 file format, shrinking animation files to 40% of their previous size with FlatBuffers.',
       'Built a React/Redux Adobe After Effects plugin for animators to export, preview and configure Keyframes animations.',
       'Onboarded and mentored interns, new hires and junior engineers.',
