@@ -45,10 +45,10 @@ const ROLES: Role[] = [
     years: '2026 – now',
     from: 2026,
     hue: 0.93,
-    line: 'Built multimodal visualization and annotation in FiftyOne, where robotics and autonomous-vehicle teams see camera, 3D and sensor data together, scrub it on one timeline, and label it in place.',
+    line: 'FiftyOne is where teams curate, annotate and explore their visual AI data, and evaluate the models they train on it. It’s used in retail, manufacturing, defense, robotics, autonomous vehicles and more. I work on multimodal playback, annotation and the design system behind the app.',
     highlights: [
-      'Designed and built the tiling layout, multimodal playback engine and timeline behind episode playback',
       'Multimodal annotation and review across camera, 3D and temporal data',
+      'Designed and built the tiling layout, multimodal playback engine and timeline behind episode playback',
       'Streaming, container-agnostic multi-track audio, synced with the video, 3D and sensor streams',
       'Moved the enterprise app from Next.js to Vite and React Router',
       'Lead maintainer of the React design system: removed MUI, added Figma-aligned primitive and semantic tokens with light and dark modes',
