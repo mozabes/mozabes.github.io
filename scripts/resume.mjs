@@ -17,7 +17,7 @@ const JOBS = [
     about: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. Teams use it in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
     points: [
       'Built annotation and review tools across camera, 3D and temporal data.',
-      'Designed and built the tiling layout, playback engine and timeline that became the foundation of FiftyOne’s sample view, replacing the separate sample pages with one experience for every media type.',
+      'Designed and built the tiling layout, playback engine and timeline behind FiftyOne’s sample view, with extension points other engineers use to add their own features. It replaced the separate sample pages with one experience for every media type.',
       'Added streaming multi-track audio, kept in sync with video, 3D and sensor data.',
       'Lead maintainer of the company’s React design system: removed its MUI dependency, built a Figma-aligned token system (primitive and semantic tokens, light and dark modes), and moved the app’s hard-coded colors onto tokens.',
       'Led platform modernization of the FiftyOne app: moved the enterprise app from Next.js to Vite and React Router, and laid the groundwork for the Recoil → Jotai migration.',

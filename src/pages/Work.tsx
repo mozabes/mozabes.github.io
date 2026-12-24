@@ -48,7 +48,7 @@ const ROLES: Role[] = [
     line: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. Teams use it in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
     highlights: [
       'Built annotation and review tools across camera, 3D and temporal data',
-      'Designed and built the tiling layout, playback engine and timeline that became the foundation of FiftyOne’s sample view, replacing the separate sample pages with one experience for every media type',
+      'Designed and built the tiling layout, playback engine and timeline behind FiftyOne’s sample view, with extension points other engineers use to add their own features. It replaced the separate sample pages with one experience for every media type',
       'Added streaming multi-track audio, kept in sync with video, 3D and sensor data',
       'Moved the enterprise app from Next.js to Vite and React Router',
       'Lead maintainer of the React design system: removed MUI, added Figma-aligned primitive and semantic tokens with light and dark modes',
