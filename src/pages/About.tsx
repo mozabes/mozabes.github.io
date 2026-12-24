@@ -23,8 +23,8 @@ const NOW: { label: string; items: Item[] }[] = [
 
 export function About() {
   return (
-    <Page title="About">
-      <Stack gap="large" className="page-prose">
+    <Page title="About" photo={<img className="about-photo" src="/mike.webp" alt="Mike at a webcam, drawn in glowing neon outlines" width={720} height={720} />}>
+      <div className="page-prose">
         <Text size="xLarge" tone="strong" weight="semibold">
           Hey! I’m Mike.
         </Text>
@@ -41,7 +41,7 @@ export function About() {
         <Text size="large">
           Feel free to <Link href={LINKS.email}>reach out</Link>!
         </Text>
-      </Stack>
+      </div>
 
       <section className="now">
         <Heading level={2} size="xLarge" className="now-heading">

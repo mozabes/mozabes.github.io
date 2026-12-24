@@ -49,11 +49,27 @@
 }
 
 .page-prose p {
+  margin: 0;
   line-height: 1.6;
+}
+
+/* Plain blocks, not a flex stack, so the text wraps around the photo. */
+.page-prose p + p {
+  margin-top: 1.5rem;
+}
+
+/* About: the photo, top right. */
+.about-photo {
+  float: right;
+  width: clamp(8rem, 30vw, 15rem);
+  height: auto;
+  margin: 0 0 1.5rem 2rem;
+  border-radius: var(--ygg-border-radius-x-large);
 }
 
 /* About: "What I'm…" */
 .now {
+  clear: both;
   margin-top: 3rem;
 }
 
