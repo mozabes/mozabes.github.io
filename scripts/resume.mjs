@@ -42,8 +42,8 @@ const JOBS = [
     company: 'Facebook',
     years: 'Jul 2018 – Feb 2021',
     points: [
-      'Brought Facebook Reactions to life: drove the work to animate Like, Love, Haha, Wow, Sad and Angry everywhere they appear on Facebook.',
-      'Lead engineer for Keyframes, the animation format and renderer behind Facebook Reactions, also used in Instagram, WhatsApp, Messenger and Messenger Kids.',
+      'Took over Keyframes, the animation format behind Facebook Reactions. Brought it to more apps and the facebook.com redesign, and improved the format and rendering speed.',
+      'Lead engineer for Keyframes, Facebook’s internal 2D vector graphics library, with integrations in Instagram, WhatsApp, Messenger and Messenger Kids.',
       'Built the React and Redux After Effects plugins that animators used to preview, configure and export work for Keyframes and personalized videos.',
       'Authored the Keyframes v3 file format, making animation files up to 5x smaller than previously.',
       'Onboarded and mentored interns, new hires and junior engineers.',
