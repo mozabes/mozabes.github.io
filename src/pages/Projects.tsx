@@ -76,6 +76,16 @@ const PROJECTS: Project[] = [
     ],
   },
   {
+    name: 'ygg-flow',
+    media: [shot('ygg-flow.mp4', 'Five pieces made in ygg-flow: Loom, a cloth woven from a song; Veil, thin sheets of light folding in the dark; Opal, thick paint that folds over itself; Whorl, an endless fall through a carved space; and Tremor, dark sand on a plate that music shakes.')],
+    blurb: [
+      'An editor for making moving pictures by wiring small pieces together. Connect music, data, a camera or your mouse to anything on the screen, and every piece shows what it is doing while it does it. Everything in the video was made with it.',
+      'I wanted to tie ygg-ui, ygg-animation and ygg-charts together into a single product, and this is it. It is my take on TouchDesigner, which doesn’t support Linux, where I do my work. I wanted a version that runs in the browser first and works with the rest of my software.',
+    ],
+    tags: ['WebGPU', 'Rattle', 'WebAssembly', 'React', 'ygg-ui'],
+    links: [],
+  },
+  {
     name: 'ygg-me',
     media: [shot('ygg-me.webp', 'The ygg-me music library: a grid of album covers with search and shuffle.')],
     blurb: [

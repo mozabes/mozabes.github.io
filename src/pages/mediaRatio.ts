@@ -8,6 +8,7 @@ const RATIOS: Record<string, number> = {
   '/projects/ygg-bulb.webp': 1920 / 1080,
   '/projects/ygg-charts.mp4': 1280 / 900,
   '/projects/ygg-drop.mp4': 1280 / 720,
+  '/projects/ygg-flow.mp4': 1280 / 720,
   '/projects/ygg-me.webp': 1600 / 1000,
   '/projects/ygg-sports-mlb.webp': 1600 / 1200,
   '/projects/ygg-sports-mls.webp': 1600 / 1200,
