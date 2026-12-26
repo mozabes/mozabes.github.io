@@ -83,7 +83,10 @@ const PROJECTS: Project[] = [
       'I wanted to tie ygg-ui, ygg-animation and ygg-charts together into a single product, and this is it. It is my take on TouchDesigner, which doesn’t support Linux, where I do my work. I wanted a version that runs in the browser first and works with the rest of my software.',
     ],
     tags: ['WebGPU', 'Rattle', 'WebAssembly', 'React', 'ygg-ui'],
-    links: [],
+    links: [
+      { label: 'Open', href: 'https://ygg-flow.mikeobrien.io/' },
+      { label: 'GitHub', href: 'https://github.com/mozabes/ygg-flow' },
+    ],
   },
   {
     name: 'ygg-me',
