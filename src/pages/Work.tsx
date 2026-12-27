@@ -45,7 +45,7 @@ const ROLES: Role[] = [
     years: 'Mar 2026 – now',
     from: 2026.17,
     hue: 0.93,
-    line: 'FiftyOne is an open source platform for curating, annotating and exploring visual AI data, and for evaluating models. Teams use it in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
+    line: 'FiftyOne is a platform for curating, annotating and exploring Physical AI data, and for evaluating models. Teams use it in retail, manufacturing, defense, robotics, autonomous vehicles and more.',
     highlights: [
       'Built annotation and review tools across camera, 3D and temporal data',
       'Designed and built the tiling layout, playback engine and timeline behind FiftyOne’s sample view, with extension points other engineers use to add their own features. It replaced the separate sample pages with one experience for every media type',
@@ -171,9 +171,7 @@ const ROLES: Role[] = [
     hue: 0.16,
     line: 'Created a Grails web application for the production staff to send dynamic content to Samsung TVs via automatic content recognition (ACR).',
     highlights: [
-      'Created the UI for content appearing on the TVs',
-      'Developed RESTful services for the control room to communicate ad breaks and to provide content to applications running on internet connected TVs',
-      'Developed web application for creating and deploying live voting applications to ESPN.com and Facebook',
+      'Created the UI for polls and trivia content appearing on the TVs',
       'Reworked login for ESPN TV apps running on Yahoo’s platform',
     ],
     media: [{ kind: 'logo', src: '/work/espn.svg', alt: 'ESPN' }],
