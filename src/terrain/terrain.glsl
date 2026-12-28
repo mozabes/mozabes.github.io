@@ -180,7 +180,35 @@ float heightAt(float x, float y) {
   }
   return catmull(rows[0], rows[1], rows[2], rows[3], f.y);
 }
+
+float catmullSlope(float p0, float p1, float p2, float p3, float t) {
+  return 0.5 * (p2 - p0 + t * (2.0 * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) + t * 3.0 * (3.0 * (p1 - p2) + p3 - p0)));
+}
+
+/// heightAt() plus the land's slope there: (z, dz/dx, dz/dy), from the same 16 texels.
+vec3 heightAndSlope(float x, float y) {
+  vec2 size = vec2(sv(S_SIZEX), sv(S_SIZEY));
+  vec2 nodes = vec2(float(BAKE_X - 1u), float(BAKE_Y - 1u));
+  vec2 uv = (vec2(x, y) / size + 0.5) * nodes;
+  ivec2 b = ivec2(floor(uv));
+  vec2 f = uv - floor(uv);
+  float rows[4];
+  float slopes[4];
+  for (int j = 0; j < 4; j++) {
+    int r = b.y + j - 1;
+    vec4 p = vec4(bakedLoad(b.x - 1, r), bakedLoad(b.x, r), bakedLoad(b.x + 1, r), bakedLoad(b.x + 2, r));
+    rows[j] = catmull(p.x, p.y, p.z, p.w, f.x);
+    slopes[j] = catmullSlope(p.x, p.y, p.z, p.w, f.x);
+  }
+  vec2 d = vec2(catmull(slopes[0], slopes[1], slopes[2], slopes[3], f.y), catmullSlope(rows[0], rows[1], rows[2], rows[3], f.y));
+  return vec3(catmull(rows[0], rows[1], rows[2], rows[3], f.y), d * nodes / size);
+}
 #else
+vec3 heightAndSlope(float x, float y) {
+  float h = terrain(x, y);
+  return vec3(h, terrain(x + 0.7, y) - h, terrain(x, y + 0.7) - h) / vec3(1.0, 0.7, 0.7);
+}
+
 float heightAt(float x, float y) {
   return terrain(x, y);
 }
@@ -192,6 +220,45 @@ vec3 palette(float h) {
   vec3 rgb = clamp(abs(fract(vec3(k / 6.0) + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, vec3(0.0), vec3(1.0));
   vec3 c = rgb * rgb * (3.0 - 2.0 * rgb);
   return mix(vec3(1.0), c, 0.68);
+}
+
+// ---------- light and air ----------
+
+/// Toward the light: low, beyond the land on the left, so it rakes across the hills.
+const vec3 LIGHT = vec3(0.355, -0.862, 0.362);
+
+/// The sky along a view direction: near black, with a faint glow low down, rose toward the light and
+/// indigo away from it. The land fades into this same colour with distance.
+vec3 skyColor(vec3 dir) {
+  float low = exp(-max(dir.z + 0.12, 0.0) / 0.13);
+  float side = dot(dir.xy, LIGHT.xy) / max(length(dir.xy) * length(LIGHT.xy), 1e-4);
+  float toward = smoothstep(-0.1, 1.0, side);
+  return vec3(0.043, 0.047, 0.063) + low * mix(vec3(0.014, 0.026, 0.066), vec3(0.100, 0.046, 0.076), toward * toward);
+}
+
+/// Pools of light wandering slowly over the land, like gaps in cloud. 0..1.
+float lightPools(vec2 p, float t) {
+  float a = sin(p.x * 0.012 + p.y * 0.007 + t * 0.13 + 1.5 * sin(p.y * 0.006 - t * 0.05));
+  float b = sin(p.y * 0.015 - p.x * 0.005 - t * 0.09 + 1.5 * sin(p.x * 0.007 + t * 0.04));
+  return smoothstep(-0.7, 0.9, a * b);
+}
+
+/// Less than one 8-bit step of noise, so the dark gradients don't show bands.
+float dither(vec2 p) {
+  return (fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+}
+
+/// One contour line and its glow, `d` bands away. The glow reaches zero at the next line, so
+/// neighbouring lines' colours melt into each other between them.
+vec3 contour(float d, float level, float w, float k) {
+  float px = d / w;                                 // distance to the line, in pixels
+  // Every fifth line is heavier, as on a printed map.
+  float major = 1.0 - step(0.5, abs(level - 5.0 * round(level / 5.0)));
+  float halfWidth = 0.5 * sv(S_LINEWIDTH) * k * mix(0.9, 1.4, major);
+  float core = 1.0 - smoothstep(halfWidth - 0.5, halfWidth + 0.6, px);
+  float glow = sv(S_GLOW) * (0.35 * exp(-px / k * 0.5) + 0.12 * exp(-px / k * 0.12)) * (1.0 - smoothstep(0.0, 1.0, d));
+  // Colour comes only from which contour this is (its z level), so each line is one colour.
+  return palette(sv(S_HUESTART) + level * sv(S_HUEPERLINE)) * (core * 1.3 + glow) * mix(0.88, 1.25, major);
 }
 
 /// The matrices use WebGPU's 0..1 depth; WebGL clips z to -1..1.
@@ -236,20 +303,36 @@ in float vDent;
 out vec4 outColor;
 
 void main() {
-  float h = heightAt(vWorld.x, vWorld.y) - vDent;
-  float band = h / sv(S_BAND);
+  vec3 g = heightAndSlope(vWorld.x, vWorld.y);
+  float band = (g.x - vDent) / sv(S_BAND);
   float w = max(fwidth(band), 1e-4);               // band units per pixel
   float f = fract(band);
-  float px = min(f, 1.0 - f) / w;                   // distance to the nearest line, in pixels
   float k = u.camPos.w;                             // keeps lines the same size on dense screens
-  float half_ = 0.5 * sv(S_LINEWIDTH) * k;
-  float core = 1.0 - smoothstep(half_ - 0.5, half_ + 0.6, px);
-  float glow = sv(S_GLOW) * (0.35 * exp(-px / k * 0.5) + 0.12 * exp(-px / k * 0.12));
+  float level = floor(band);
   // Where lines crowd closer than a few pixels, dim them so they don't shimmer into a solid sheet.
   float legible = mix(1.0, 0.35, smoothstep(0.15, 0.5, w * k));
-  // Colour comes only from which contour this is (its z level), so each line is one colour.
-  float hue = sv(S_HUESTART) + round(band) * sv(S_HUEPERLINE);
-  vec3 col = vec3(0.044, 0.048, 0.064) + palette(hue) * (core * 1.3 + glow) * legible;
+  vec3 lines = (contour(f, level, w, k) + contour(1.0 - f, level + 1.0, w, k)) * legible;
+
+  vec3 toEye = u.camPos.xyz - vWorld;
+  float dist = length(toEye);
+  vec3 n = normalize(vec3(-g.yz, 1.0));
+  float pools = lightPools(vWorld.xy, u.frame.z);
+  float lamp = vDent / (2.0 * sv(S_BAND));          // 0..1 under the pointer
+  float facing = dot(n, LIGHT);
+  float lit = smoothstep(0.05, 0.8, facing) * mix(0.55, 1.2, pools);
+  float rim = pow(1.0 - max(dot(n, toEye / dist), 0.0), 4.0);
+
+  // The ground between the lines: rose where it faces the light, indigo where it turns away.
+  vec3 land = vec3(0.030, 0.034, 0.052);
+  land += vec3(0.120, 0.062, 0.092) * lit;
+  land += vec3(0.010, 0.026, 0.068) * (1.0 - smoothstep(-0.1, 0.6, facing));
+  land += vec3(0.040, 0.044, 0.085) * rim;
+  land += vec3(0.070, 0.060, 0.090) * lamp;
+
+  // Distance: the ground dissolves into the sky and the lines grow faint.
+  float haze = 1.0 - exp(-pow(max(dist - 160.0, 0.0) / 560.0, 2.0));
+  vec3 air = skyColor(-toEye / dist);
+  vec3 col = mix(land, air, haze) + lines * mix(0.72, 1.2, lit) * (1.0 + 0.5 * lamp) * mix(1.0, 0.4, haze);
   // Editor brush ring.
   if (u.brush.w > 0.5) {
     float r = distance(vWorld.xy, u.brush.xy);
@@ -257,7 +340,7 @@ void main() {
     col += vec3(1.0) * 0.8 * (1.0 - smoothstep(0.0, 1.5 * rw, abs(r - u.brush.z)));
   }
   col = col / (1.0 + col * 0.35);
-  outColor = vec4(col * u.frame.w, 1.0);
+  outColor = vec4(col * u.frame.w + dither(gl_FragCoord.xy), 1.0);
 }
 #endif
 
@@ -299,9 +382,12 @@ in vec2 vUv;
 out vec4 outColor;
 
 void main() {
-  vec2 uv = vUv;
-  vec3 col = vec3(0.043, 0.047, 0.063);
-  col *= 1.0 - 0.15 * dot(uv, uv) * 0.5;
-  outColor = vec4(col * u.frame.w, 1.0);
+  // The view ray through this pixel, from the rows of viewProj (right, up and forward, scaled).
+  mat4 m = transpose(u.viewProj);
+  vec3 ray = m[3].xyz + m[0].xyz * vUv.x / dot(m[0].xyz, m[0].xyz) + m[1].xyz * vUv.y / dot(m[1].xyz, m[1].xyz);
+  vec3 col = skyColor(normalize(ray));
+  // The same tone curve as the land, so the two meet without a seam.
+  col = col / (1.0 + col * 0.35);
+  outColor = vec4(col * u.frame.w + dither(gl_FragCoord.xy), 1.0);
 }
 #endif
